@@ -44,11 +44,17 @@
 
 :root {
   color-scheme: dark;
-  --gold: #f6d98a;
-  --gold-deep: #c8882a;
-  --cream: #fff4dc;
-  --ink: #3a1604;
-  --night: #070814;
+  --night: #05070f;
+  --parchment: #fbf1dc;
+  --muted: #d8cdb6;
+  --gold: #e8c88a;
+  --amber: #e9a23b;
+  --line: #8a7450;
+  --ink: #1c0f04;
+  --panel: rgba(7, 9, 18, 0.78);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --views-height: 44px;
 }
 
 * {
@@ -61,29 +67,17 @@ body {
   margin: 0;
   height: 100%;
   background: var(--night);
-  color: var(--cream);
-  font-family: "Be Vietnam Pro", sans-serif;
+  color: var(--parchment);
+  font-family: "Be Vietnam Pro", system-ui, sans-serif;
   overflow: hidden;
 }
 
-#app {
-  height: 100%;
-  height: 100dvh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background:
-    radial-gradient(circle at 50% 20%, #1a1633 0%, #070814 62%);
-}
-
+#app,
 #stage {
-  position: relative;
-  container-type: size;
-  width: min(100vw, calc(100dvh * 9 / 16));
-  height: min(100dvh, calc(100vw * 16 / 9));
+  position: fixed;
+  inset: 0;
   overflow: hidden;
-  background: #070814;
-  box-shadow: 0 0 0 1px rgba(246, 217, 138, 0.08);
+  background: var(--night);
 }
 
 #scene {
@@ -92,17 +86,28 @@ body {
   width: 100%;
   height: 100%;
   display: block;
+  touch-action: none;
 }
 
+/* The overlay never takes pointer events itself: drags anywhere outside a control reach the canvas. */
 #ui {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 #ui button,
-#ui input {
+#ui input,
+#ui label,
+.views button {
   pointer-events: auto;
+}
+
+#ui input {
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 #recorder {
@@ -116,287 +121,380 @@ body {
 
 #fallback {
   position: fixed;
-  inset: auto 24px 24px;
+  inset: auto 24px calc(24px + var(--safe-bottom));
   margin: 0;
   padding: 14px 16px;
-  border-radius: 14px;
-  background: rgba(20, 10, 8, 0.92);
-  color: var(--cream);
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--parchment);
   text-align: center;
+  line-height: 1.45;
 }
 
+button {
+  cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* ---------- camera preset row ---------- */
+.views {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--safe-top) + 12px);
+  left: 0;
+  right: 0;
+  display: flex;
+  gap: 8px;
+  padding: 0 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  pointer-events: none;
+}
+
+.views::-webkit-scrollbar {
+  display: none;
+}
+
+.views[hidden] {
+  display: none;
+}
+
+/* Auto margins centre the row when it fits and keep the first button reachable when it scrolls. */
+.view:first-child {
+  margin-left: auto;
+}
+
+.view:last-child {
+  margin-right: auto;
+}
+
+.view {
+  flex: none;
+  min-height: var(--views-height);
+  padding: 0 14px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  background: rgba(8, 9, 16, 0.72);
+  color: #eadfc6;
+  font: 500 13px "Be Vietnam Pro", system-ui, sans-serif;
+  white-space: nowrap;
+}
+
+.view:hover {
+  border-color: var(--gold);
+  color: #fff;
+}
+
+.view[aria-pressed="true"] {
+  border-color: var(--gold);
+  background: rgba(232, 200, 138, 0.16);
+  color: #fbe6b8;
+}
+
+/* ---------- screens ---------- */
 .screen {
   position: absolute;
   inset: 0;
   display: flex;
   flex-direction: column;
   padding:
-    calc(3.2cqh + env(safe-area-inset-top))
-    6.5cqw
-    calc(2.2cqh + env(safe-area-inset-bottom));
+    calc(var(--safe-top) + 12px + var(--views-height) + 20px)
+    max(20px, calc((100% - 440px) / 2))
+    calc(var(--safe-bottom) + 18px);
+  /* Night scrim behind the text at the top and the controls at the bottom. */
+  background: linear-gradient(
+    180deg,
+    rgba(5, 7, 15, 0.82) 0%,
+    rgba(5, 7, 15, 0) 24%,
+    rgba(5, 7, 15, 0) 50%,
+    rgba(5, 7, 15, 0.86) 78%,
+    rgba(5, 7, 15, 0.94) 100%
+  );
 }
 
-.brand {
-  margin: 0;
-  text-align: center;
-  font-family: "Lora", serif;
-  font-weight: 700;
-  font-size: 3.3cqh;
-  letter-spacing: 0.04em;
-  color: var(--gold);
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.75), 0 0 24px rgba(255, 170, 60, 0.28);
+.screen[data-screen="burn"] {
+  background: linear-gradient(
+    180deg,
+    rgba(5, 7, 15, 0.82) 0%,
+    rgba(5, 7, 15, 0) 30%,
+    rgba(5, 7, 15, 0) 86%,
+    rgba(5, 7, 15, 0.7) 100%
+  );
 }
 
-.lead {
-  margin: 0.6cqh 0 0;
-  text-align: center;
-  font-size: 1.7cqh;
-  line-height: 1.35;
-  color: #f1dcc0;
+.screen[data-screen="loading"] {
+  background: var(--night);
+  align-items: center;
 }
 
 .spacer {
   flex: 1;
 }
 
+.brand {
+  margin: 0;
+  font-family: "Lora", serif;
+  font-weight: 600;
+  font-size: clamp(26px, 7.6vw, 32px);
+  line-height: 1.15;
+  color: var(--parchment);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.8);
+}
+
+.lead {
+  margin: 8px 0 0;
+  max-width: 34ch;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
+}
+
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.loading-track {
+  width: 180px;
+  height: 2px;
+  background: rgba(232, 200, 138, 0.2);
+  overflow: hidden;
+}
+
+.loading-fill {
+  width: var(--progress, 0%);
+  height: 100%;
+  background: var(--amber);
+  transition: width 0.2s ease;
+}
+
+/* ---------- start form ---------- */
 .panel {
   display: flex;
   flex-direction: column;
-  gap: 1.15cqh;
-  padding: 1.6cqh 1.5cqh 1.4cqh;
-  border-radius: 2.2cqh;
-  background: linear-gradient(180deg, rgba(16, 10, 18, 0.62), rgba(12, 8, 10, 0.86));
-  border: 1px solid rgba(246, 217, 138, 0.28);
-  backdrop-filter: blur(10px);
+  gap: 14px;
 }
 
 .field-label {
   display: block;
-  margin: 0 0 0.45cqh 0.4cqh;
-  font-size: 1.45cqh;
-  font-weight: 600;
-  color: #e4c48a;
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+  color: var(--muted);
 }
 
 input[type="text"] {
   width: 100%;
-  height: 5.6cqh;
-  min-height: 44px;
-  border: 1.5px solid rgba(240, 200, 120, 0.55);
-  border-radius: 1.5cqh;
-  padding: 0 1.6cqh;
-  background: rgba(12, 8, 8, 0.62);
-  color: #fff6e4;
-  font: 600 max(16px, 2.05cqh) "Be Vietnam Pro", sans-serif;
+  height: 50px;
+  padding: 0 16px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  background: rgba(10, 10, 18, 0.78);
+  color: var(--parchment);
+  font: 500 16px "Be Vietnam Pro", system-ui, sans-serif;
   outline: none;
 }
 
 input[type="text"]::placeholder {
-  color: rgba(241, 220, 192, 0.55);
-  font-weight: 500;
+  color: #a99d86;
 }
 
 input[type="text"]:focus {
-  border-color: #f6d98a;
-  box-shadow: 0 0 0 3px rgba(246, 217, 138, 0.18);
+  border-color: var(--gold);
 }
 
 .chips {
   display: flex;
-  gap: 1cqh;
+  gap: 10px;
 }
 
 .chip {
   flex: 1;
   min-height: 44px;
-  height: 4.8cqh;
-  border-radius: 999px;
-  border: 1.5px solid rgba(246, 217, 138, 0.42);
-  background: rgba(18, 10, 12, 0.55);
-  color: #f6e6c8;
-  font: 600 max(13px, 1.55cqh) "Be Vietnam Pro", sans-serif;
-  padding: 0 0.6cqh;
+  padding: 0 8px;
+  border-radius: 4px;
+  border: 1px solid #6a5d48;
+  background: rgba(10, 10, 18, 0.6);
+  color: var(--muted);
+  font: 500 14px "Be Vietnam Pro", system-ui, sans-serif;
 }
 
 .chip[aria-pressed="true"] {
-  background: linear-gradient(180deg, #f3d48a, #d39a3c);
-  color: var(--ink);
-  border-color: #ffe7a8;
+  border-color: var(--gold);
+  background: rgba(232, 200, 138, 0.16);
+  color: #fbe6b8;
 }
 
 .btn {
-  min-height: 48px;
-  height: 6.6cqh;
+  min-height: 56px;
+  padding: 0 24px;
   border: 0;
-  border-radius: 999px;
-  font: 800 max(18px, 2.5cqh) "Be Vietnam Pro", sans-serif;
+  border-radius: 4px;
+  background: var(--amber);
   color: var(--ink);
-  background: linear-gradient(180deg, #ffe9a8 0%, #f2bf55 38%, #c8882a 72%, #f0c25e 100%);
-  box-shadow:
-    0 10px 28px rgba(255, 140, 40, 0.38),
-    inset 0 2px 3px rgba(255, 255, 255, 0.7),
-    inset 0 -4px 8px rgba(120, 60, 10, 0.45);
+  font: 600 19px "Lora", serif;
+  letter-spacing: 0.5px;
+  box-shadow: 0 0 28px rgba(233, 162, 59, 0.35);
+}
+
+.btn:hover {
+  background: #f6b653;
 }
 
 .btn:active,
 .chip:active,
-.ghost:active {
+.ghost:active,
+.view:active {
   transform: translateY(1px);
 }
 
 .note {
-  margin: 1cqh 0 0;
+  margin: 12px 0 0;
   text-align: center;
-  font-size: 1.35cqh;
-  line-height: 1.35;
-  color: rgba(232, 210, 176, 0.82);
+  font-size: 12px;
+  line-height: 1.4;
+  color: #cfc4ad;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
 }
 
 .fine {
-  margin: 0.35cqh 0 0;
+  margin: 4px 0 0;
   text-align: center;
-  font-size: 1.2cqh;
-  color: rgba(216, 192, 160, 0.7);
+  font-size: 12px;
+  color: #b9ae97;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
 }
 
+/* ---------- burn ---------- */
 .pray-wrap {
   text-align: center;
-  padding-top: 1cqh;
 }
 
 .shop-kicker {
   margin: 0;
-  font-size: 1.7cqh;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  color: #ffd98a;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  color: var(--gold);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
 }
 
 .pray {
-  margin: 0.8cqh 0 0;
+  margin: 10px 0 0;
   font-family: "Lora", serif;
-  font-weight: 700;
-  font-size: 4.15cqh;
-  line-height: 1.22;
-  color: #fff1c9;
+  font-weight: 600;
+  font-size: clamp(28px, 8vw, 36px);
+  line-height: 1.2;
+  color: var(--parchment);
   text-shadow:
-    0 0 16px rgba(255, 170, 60, 0.85),
-    0 0 36px rgba(255, 110, 20, 0.45),
-    0 4px 16px rgba(0, 0, 0, 0.85);
+    0 0 18px rgba(255, 150, 50, 0.55),
+    0 2px 12px rgba(0, 0, 0, 0.9);
 }
 
 .situation-line {
-  margin: 0.7cqh 0 0;
-  font-size: 1.55cqh;
-  color: #f0d7b0;
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
 }
 
+/* ---------- result ---------- */
 .bless {
   text-align: center;
-  padding: 1.1cqh 1.2cqh 1.3cqh;
-  border-radius: 1.6cqh;
-  background: linear-gradient(180deg, rgba(255, 246, 220, 0.88), rgba(255, 236, 196, 0.72));
-  box-shadow: 0 8px 24px rgba(90, 40, 8, 0.12);
-}
-
-#stage.is-bright .bless h1,
-#stage.is-bright .bless .wish,
-#stage.is-bright .shop-kicker {
-  color: #7a220c;
-  text-shadow: 0 1px 0 rgba(255, 248, 230, 0.8);
-}
-
-#stage.is-bright .bless .wish span,
-#stage.is-bright .note,
-#stage.is-bright .again {
-  color: #6a3414;
-  text-shadow: none;
-}
-
-#stage.is-bright .ghost {
-  background: rgba(255, 246, 220, 0.82);
-  color: #7a220c;
-  border-color: rgba(122, 34, 12, 0.45);
+  padding: 18px 18px 20px;
+  border-radius: 4px;
+  border: 1px solid rgba(232, 200, 138, 0.35);
+  background: var(--panel);
 }
 
 .bless h1 {
-  margin: 0.8cqh 0 0;
+  margin: 8px 0 0;
   font-family: "Lora", serif;
-  font-weight: 700;
-  font-size: 6.4cqh;
-  line-height: 1;
-  color: #ffe39a;
-  text-shadow:
-    0 0 22px rgba(255, 180, 60, 0.7),
-    0 4px 16px rgba(0, 0, 0, 0.8);
+  font-weight: 600;
+  font-size: clamp(36px, 11vw, 46px);
+  line-height: 1.05;
+  color: #f3c56b;
+  text-shadow: 0 0 22px rgba(233, 162, 59, 0.45);
 }
 
 .bless .wish {
-  margin: 1cqh 1cqw 0;
-  font-size: 2.15cqh;
-  font-weight: 700;
-  line-height: 1.35;
-  color: #fff4dc;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
+  margin: 12px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--parchment);
 }
 
 .bless .wish span {
   display: block;
-  margin-top: 0.25cqh;
-  font-weight: 600;
-  color: #f3d9b0;
+  margin-top: 2px;
+  font-weight: 500;
+  color: var(--muted);
 }
 
 .actions {
   display: flex;
   flex-direction: column;
-  gap: 1cqh;
+  gap: 10px;
 }
 
 .share {
   display: flex;
-  gap: 1.1cqh;
+  gap: 10px;
 }
 
 .share .btn,
 .share .ghost {
   flex: 1;
-  height: 6.1cqh;
-  font-size: max(15px, 1.9cqh);
+  min-height: 52px;
+}
+
+.share .btn {
+  font-size: 17px;
 }
 
 .ghost {
-  min-height: 48px;
-  border-radius: 999px;
-  border: 1.5px solid rgba(246, 217, 138, 0.8);
-  background: rgba(16, 10, 10, 0.55);
-  color: #f6d98a;
-  font: 700 max(15px, 1.9cqh) "Be Vietnam Pro", sans-serif;
+  min-height: 52px;
+  border-radius: 4px;
+  border: 1px solid var(--gold);
+  background: rgba(10, 10, 18, 0.6);
+  color: #fbe6b8;
+  font: 600 15px "Be Vietnam Pro", system-ui, sans-serif;
 }
 
 .again {
-  min-height: 40px;
+  min-height: 44px;
   border: 0;
   background: transparent;
-  color: #f0d7b0;
-  font: 600 max(14px, 1.7cqh) "Be Vietnam Pro", sans-serif;
+  color: var(--gold);
+  font: 500 14px "Be Vietnam Pro", system-ui, sans-serif;
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: 4px;
 }
 
 #toast {
   position: absolute;
-  left: 8cqw;
-  right: 8cqw;
-  bottom: 12cqh;
-  padding: 1.1cqh 1.4cqh;
-  border-radius: 1.2cqh;
-  background: rgba(18, 10, 8, 0.9);
-  border: 1px solid rgba(246, 217, 138, 0.4);
-  color: #fff4dc;
+  z-index: 3;
+  left: max(20px, calc((100% - 440px) / 2));
+  right: max(20px, calc((100% - 440px) / 2));
+  bottom: calc(var(--safe-bottom) + 132px);
+  padding: 12px 14px;
+  border-radius: 4px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--parchment);
   text-align: center;
-  font-size: 1.55cqh;
+  font-size: 14px;
   opacity: 0;
   transform: translateY(8px);
   transition: opacity 0.2s ease, transform 0.2s ease;
@@ -409,7 +507,8 @@ input[type="text"]:focus {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #toast {
+  #toast,
+  .loading-fill {
     transition: none;
   }
 }

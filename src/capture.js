@@ -38,58 +38,124 @@ export function createCapture({ sceneCanvas, recorderCanvas }) {
   let overlay = { phase: "start", shopName: "Tiệm Nhà Mây", situation: "" };
   let stopWaiters = [];
 
-  function paint() {
-    const width = recorderCanvas.width;
-    const height = recorderCanvas.height;
-    ctx.fillStyle = "#070814";
-    ctx.fillRect(0, 0, width, height);
-    ctx.drawImage(sceneCanvas, 0, 0, width, height);
+  // Same night palette as the page: parchment text, gold accents, dark scrims, 4px corners.
+  const NIGHT = "#05070f";
+  const PARCHMENT = "#fbf1dc";
+  const MUTED = "#d8cdb6";
+  const GOLD = "#e8c88a";
+  const AMBER = "#f3c56b";
+  const PAINT_INTERVAL_MS = 1000 / 30 - 4; // the stream captures at 30 fps
 
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
+  // Scrims and blurred text only change with the overlay, so they are drawn once into a layer
+  // and composited over each video frame.
+  const layer = document.createElement("canvas");
+  const layerCtx = layer.getContext("2d");
+  let layerKey = "";
+  let lastPaint = 0;
+
+  function drawLayer(c, width, height) {
+    c.clearRect(0, 0, width, height);
+    const top = c.createLinearGradient(0, 0, 0, height * 0.32);
+    top.addColorStop(0, "rgba(5, 7, 15, 0.82)");
+    top.addColorStop(1, "rgba(5, 7, 15, 0)");
+    c.fillStyle = top;
+    c.fillRect(0, 0, width, height * 0.32);
+    const bottom = c.createLinearGradient(0, height - 140, 0, height);
+    bottom.addColorStop(0, "rgba(5, 7, 15, 0)");
+    bottom.addColorStop(1, "rgba(5, 7, 15, 0.8)");
+    c.fillStyle = bottom;
+    c.fillRect(0, height - 140, width, 140);
+
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.shadowColor = "rgba(0, 0, 0, 0.85)";
+    c.shadowBlur = 14;
 
     if (overlay.phase === "burn") {
-      ctx.fillStyle = "#ffd98a";
-      ctx.font = '700 28px "Be Vietnam Pro", sans-serif';
-      ctx.fillText(overlay.shopName.toUpperCase(), width / 2, 150);
-      ctx.fillStyle = "#fff1c9";
-      ctx.font = '700 54px "Lora", serif';
-      ctx.shadowColor = "rgba(255, 140, 40, 0.8)";
-      ctx.shadowBlur = 18;
-      ctx.fillText("Vía lành thì ở,", width / 2, 230);
-      ctx.fillText("vía dữ thì đi", width / 2, 296);
-      ctx.shadowBlur = 0;
+      c.fillStyle = GOLD;
+      c.font = '600 24px "Be Vietnam Pro", sans-serif';
+      c.letterSpacing = "6px";
+      c.fillText(overlay.shopName.toLocaleUpperCase("vi-VN"), width / 2, 140);
+      c.letterSpacing = "0px";
+      c.fillStyle = PARCHMENT;
+      c.font = '600 60px "Lora", serif';
+      c.shadowColor = "rgba(255, 150, 50, 0.6)";
+      c.shadowBlur = 24;
+      c.fillText("Vía lành thì ở,", width / 2, 222);
+      c.fillText("vía dữ thì đi", width / 2, 294);
     }
 
     if (overlay.phase === "result") {
-      ctx.fillStyle = "rgba(255, 244, 214, 0.9)";
-      ctx.beginPath();
-      ctx.roundRect(48, 108, width - 96, 300, 28);
-      ctx.fill();
-      ctx.fillStyle = "#7a220c";
-      ctx.font = '700 26px "Be Vietnam Pro", sans-serif';
-      ctx.fillText(overlay.shopName.toUpperCase(), width / 2, 150);
-      ctx.font = '700 78px "Lora", serif';
-      ctx.fillText("Lộc tới!", width / 2, 240);
-      ctx.font = '700 30px "Be Vietnam Pro", sans-serif';
-      const wish = `Chúc ${overlay.shopName}`;
-      drawWrapped(ctx, wish, width / 2, 320, width - 120, 38);
-      ctx.fillStyle = "#6a3414";
-      ctx.font = '600 26px "Be Vietnam Pro", sans-serif';
-      ctx.fillText("buôn may bán đắt, tiền vào như nước", width / 2, 372);
+      c.shadowBlur = 0;
+      c.fillStyle = "rgba(7, 9, 18, 0.78)";
+      c.strokeStyle = "rgba(232, 200, 138, 0.35)";
+      c.lineWidth = 2;
+      c.beginPath();
+      c.roundRect(48, 96, width - 96, 320, 8);
+      c.fill();
+      c.stroke();
+      c.fillStyle = GOLD;
+      c.font = '600 24px "Be Vietnam Pro", sans-serif';
+      c.letterSpacing = "6px";
+      c.fillText(overlay.shopName.toLocaleUpperCase("vi-VN"), width / 2, 146);
+      c.letterSpacing = "0px";
+      c.fillStyle = AMBER;
+      c.font = '600 84px "Lora", serif';
+      c.shadowColor = "rgba(233, 162, 59, 0.45)";
+      c.shadowBlur = 24;
+      c.fillText("Lộc tới!", width / 2, 232);
+      c.shadowBlur = 0;
+      c.fillStyle = PARCHMENT;
+      c.font = '600 30px "Be Vietnam Pro", sans-serif';
+      const lines = drawWrapped(c, `Chúc ${overlay.shopName}`, width / 2, 312, width - 140, 38);
+      c.fillStyle = MUTED;
+      c.font = '500 26px "Be Vietnam Pro", sans-serif';
+      c.fillText("buôn may bán đắt, tiền vào như nước", width / 2, 312 + lines * 38 + 12);
     }
 
-    ctx.fillStyle = overlay.phase === "result" ? "rgba(90, 42, 16, 0.88)" : "rgba(210, 214, 220, 0.82)";
-    ctx.font = '500 20px "Be Vietnam Pro", sans-serif';
-    ctx.fillText(DISCLAIMER, width / 2, height - 48);
+    c.shadowColor = "rgba(0, 0, 0, 0.85)";
+    c.shadowBlur = 10;
+    c.fillStyle = "#cfc4ad";
+    c.font = '500 20px "Be Vietnam Pro", sans-serif';
+    c.fillText(DISCLAIMER, width / 2, height - 48);
+    c.shadowBlur = 0;
+  }
+
+  // Scene canvas may have any aspect; crop it to cover the 9:16 recorder like CSS object-fit: cover.
+  function drawScene(width, height) {
+    const sw = sceneCanvas.width;
+    const sh = sceneCanvas.height;
+    if (!sw || !sh) return;
+    const scale = Math.max(width / sw, height / sh);
+    const cw = width / scale;
+    const ch = height / scale;
+    ctx.drawImage(sceneCanvas, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, width, height);
+  }
+
+  function paint() {
+    const width = recorderCanvas.width;
+    const height = recorderCanvas.height;
+    const key = `${width}x${height}|${overlay.phase}|${overlay.shopName}`;
+    if (key !== layerKey) {
+      layer.width = width;
+      layer.height = height;
+      drawLayer(layerCtx, width, height);
+      layerKey = key;
+    }
+    ctx.fillStyle = NIGHT;
+    ctx.fillRect(0, 0, width, height);
+    drawScene(width, height);
+    ctx.drawImage(layer, 0, 0);
+    lastPaint = performance.now();
   }
 
   function setOverlay(next) {
     overlay = { ...overlay, ...next };
   }
 
+  // Call right after the scene renders, while its drawing buffer is still valid.
   function frame() {
-    if (!recording) return;
+    if (!recording || performance.now() - lastPaint < PAINT_INTERVAL_MS) return;
     paint();
   }
 

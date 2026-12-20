@@ -1,4 +1,5 @@
 import { createCapture, shareOrDownload } from "./capture.js";
+import { CAMERA_PRESETS } from "./camera-rig.js";
 import { createNightScene } from "./scene.js";
 
 const DEFAULT_SHOP = "Tiệm Nhà Mây";
@@ -6,12 +7,21 @@ const DISCLAIMER = "Trò vui giải trí dành cho shop online";
 const BURN_MS = 6200;
 const RESULT_RECORD_MS = 4200;
 
-const stage = document.getElementById("stage");
 const canvas = document.getElementById("scene");
 const ui = document.getElementById("ui");
 const toastEl = document.getElementById("toast");
 const recorderCanvas = document.getElementById("recorder");
 const fallback = document.getElementById("fallback");
+const views = document.getElementById("views");
+
+// Fonts drawn into canvases (paper texture, capture overlay) must be loaded before drawing.
+const CANVAS_FONTS = [
+  '700 64px "Lora"',
+  '600 54px "Lora"',
+  '800 78px "Be Vietnam Pro"',
+  '600 40px "Be Vietnam Pro"',
+  '500 20px "Be Vietnam Pro"',
+];
 
 const state = {
   phase: "start",
@@ -156,7 +166,6 @@ function enterResult() {
   state.phase = "result";
   state.resultStartedAt = performance.now();
   scene.setPhase("result");
-  stage.classList.add("is-bright");
   renderResult();
   capture.setOverlay({ phase: "result", shopName: state.shopName, situation: state.situation });
   clearTimeout(recordStopTimer);
@@ -168,7 +177,6 @@ function resetToStart() {
   capture.stop();
   state.phase = "start";
   scene.setPhase("start");
-  stage.classList.remove("is-bright");
   scene.setPaper(state.shopName, state.situation);
   renderStart();
 }
@@ -206,16 +214,52 @@ async function saveImage() {
   else if (result === "downloaded") showToast("Đã lưu ảnh.");
 }
 
+function showProgress(fraction) {
+  const bar = ui.querySelector("[role='progressbar']");
+  if (!bar) return;
+  const percent = Math.round(fraction * 100);
+  bar.setAttribute("aria-valuenow", String(percent));
+  bar.style.setProperty("--progress", `${percent}%`);
+}
+
+function setupViews() {
+  const buttons = CAMERA_PRESETS.map((preset, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "view";
+    button.textContent = preset.label;
+    button.setAttribute("aria-pressed", "false");
+    button.addEventListener("click", () => {
+      scene.goToView(index);
+      buttons.forEach((other) => other.setAttribute("aria-pressed", String(other === button)));
+    });
+    views.appendChild(button);
+    return button;
+  });
+  views.hidden = false;
+  return () => buttons.forEach((button) => button.setAttribute("aria-pressed", "false"));
+}
+
 async function boot() {
+  let clearViews = () => {};
   try {
     const probe = document.createElement("canvas");
     if (!probe.getContext("webgl2") && !probe.getContext("webgl")) throw new Error("no-webgl");
-    await document.fonts.ready;
-    scene = createNightScene(canvas);
+    const fonts = Promise.all(CANVAS_FONTS.map((font) => document.fonts.load(font))).catch((error) => {
+      // Text still draws with the fallback face; the ritual must not block on a font.
+      console.warn("Font loading failed", error);
+    });
+    [scene] = await Promise.all([
+      createNightScene(canvas, { onProgress: showProgress, onUserCamera: () => clearViews() }),
+      fonts,
+    ]);
     capture = createCapture({ sceneCanvas: canvas, recorderCanvas });
     scene.setPhase("start");
+    scene.setPaper(state.shopName, state.situation);
+    clearViews = setupViews();
     renderStart();
   } catch (error) {
+    ui.innerHTML = "";
     fallback.hidden = false;
     console.error(error);
     return;
@@ -230,7 +274,6 @@ async function boot() {
   state.holdBurn = false;
 
   let last = performance.now();
-  state.holdBurn = false;
   function loop(now) {
     const time = now / 1000;
     const dt = Math.min(0.08, (now - last) / 1000 || 1 / 60);
@@ -248,6 +291,12 @@ async function boot() {
   requestAnimationFrame(loop);
 
   window.__dotVia = {
+    get tier() {
+      return scene.quality.tier;
+    },
+    get fps() {
+      return scene.quality.fps;
+    },
     getState: () => ({ ...state }),
     startBurn: () => {
       const input = document.getElementById("shop-name");
