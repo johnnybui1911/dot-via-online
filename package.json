@@ -7,12 +7,16 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 5173",
     "build": "vite build",
-    "preview": "vite preview --host 0.0.0.0 --port 4173"
+    "build:models": "bash blender/build.sh",
+    "test": "node --test \"src/**/*.test.js\"",
+    "preview": "vite preview --host 0.0.0.0 --port 4173",
+    "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
     "three": "^0.187.0"
   },
   "devDependencies": {
-    "vite": "^6.3.5"
+    "vite": "^6.3.5",
+    "wrangler": "^4.0.0"
   }
 }
