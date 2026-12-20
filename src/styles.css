@@ -294,7 +294,30 @@ input[type="text"]:focus {
 
 .bless {
   text-align: center;
-  padding-top: 0.4cqh;
+  padding: 1.1cqh 1.2cqh 1.3cqh;
+  border-radius: 1.6cqh;
+  background: linear-gradient(180deg, rgba(255, 246, 220, 0.88), rgba(255, 236, 196, 0.72));
+  box-shadow: 0 8px 24px rgba(90, 40, 8, 0.12);
+}
+
+#stage.is-bright .bless h1,
+#stage.is-bright .bless .wish,
+#stage.is-bright .shop-kicker {
+  color: #7a220c;
+  text-shadow: 0 1px 0 rgba(255, 248, 230, 0.8);
+}
+
+#stage.is-bright .bless .wish span,
+#stage.is-bright .note,
+#stage.is-bright .again {
+  color: #6a3414;
+  text-shadow: none;
+}
+
+#stage.is-bright .ghost {
+  background: rgba(255, 246, 220, 0.82);
+  color: #7a220c;
+  border-color: rgba(122, 34, 12, 0.45);
 }
 
 .bless h1 {

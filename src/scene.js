@@ -177,17 +177,45 @@ export function createNightScene(canvas) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
-  scene.background = canvasTexture(8, 512, (ctx, w, h) => {
-    const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, "#070a1c");
-    g.addColorStop(0.38, "#121433");
-    g.addColorStop(0.62, "#2a1830");
-    g.addColorStop(0.82, "#4a2414");
-    g.addColorStop(1, "#1a0c08");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, h);
-  });
-  scene.fog = new THREE.FogExp2(0x1a1224, 0.022);
+  scene.background = new THREE.Color(0x12141a);
+  scene.fog = new THREE.FogExp2(0x16181e, 0.04);
+
+  function skyTexture(stops) {
+    return canvasTexture(8, 512, (ctx, w, h) => {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      stops.forEach(([stop, color]) => g.addColorStop(stop, color));
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    });
+  }
+  const gloomySky = skyTexture([
+    [0, "#0c0e14"],
+    [0.42, "#1a1d26"],
+    [0.72, "#2a2c32"],
+    [1, "#1a1b1e"],
+  ]);
+  const brightSky = skyTexture([
+    [0, "#3f9adf"],
+    [0.4, "#8ec8f0"],
+    [0.7, "#ffe29a"],
+    [1, "#f6c453"],
+  ]);
+  const skySphere = new THREE.Mesh(
+    new THREE.SphereGeometry(70, 24, 16),
+    new THREE.ShaderMaterial({
+      uniforms: {
+        uGloomy: { value: gloomySky },
+        uBright: { value: brightSky },
+        uMood: { value: 0 },
+      },
+      vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      fragmentShader: "uniform sampler2D uGloomy; uniform sampler2D uBright; uniform float uMood; varying vec2 vUv; void main(){ vec3 a = texture2D(uGloomy, vUv).rgb; vec3 b = texture2D(uBright, vUv).rgb; gl_FragColor = vec4(mix(a, b, smoothstep(0.0, 1.0, uMood)), 1.0); }",
+      side: THREE.BackSide,
+      depthWrite: false,
+      fog: false,
+    }),
+  );
+  scene.add(skySphere);
 
   const camera = new THREE.PerspectiveCamera(38, 9 / 16, 0.1, 120);
   camera.position.set(0.02, 2.85, 11.8);
@@ -238,6 +266,7 @@ export function createNightScene(canvas) {
     }
   });
 
+  const mountains = [];
   function mountain(z, color, baseY, amp, seed) {
     const shape = new THREE.Shape();
     shape.moveTo(-36, -8);
@@ -250,10 +279,11 @@ export function createNightScene(canvas) {
     const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshBasicMaterial({ color, fog: true }));
     mesh.position.z = z;
     scene.add(mesh);
+    mountains.push({ mesh, gloomy: new THREE.Color(color).multiplyScalar(0.55), bright: new THREE.Color(0xcbb98a) });
   }
-  mountain(-42, 0x242044, 8.4, 4.6, 3.1);
-  mountain(-32, 0x1b1834, 6.4, 3.4, 7.7);
-  mountain(-24, 0x141228, 4.6, 2.4, 11.3);
+  mountain(-42, 0x2a2e38, 8.4, 4.6, 3.1);
+  mountain(-32, 0x22262e, 6.4, 3.4, 7.7);
+  mountain(-24, 0x1a1d24, 4.6, 2.4, 11.3);
 
   const starCount = 420;
   const starPos = new Float32Array(starCount * 3);
@@ -266,15 +296,15 @@ export function createNightScene(canvas) {
   starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
   const stars = new THREE.Points(
     starGeo,
-    new THREE.PointsMaterial({ color: 0xfff4d2, size: 0.07, transparent: true, opacity: 0.95, depthWrite: false, fog: false }),
+    new THREE.PointsMaterial({ color: 0xc5c8d0, size: 0.055, transparent: true, opacity: 0.45, depthWrite: false, fog: false }),
   );
   scene.add(stars);
 
   const moonTex = canvasTexture(256, 256, (ctx, w, h) => {
     const g = ctx.createRadialGradient(118, 110, 10, 128, 128, 120);
-    g.addColorStop(0, "#fff8e4");
-    g.addColorStop(0.7, "#f3ddb0");
-    g.addColorStop(1, "#e2c48a");
+    g.addColorStop(0, "#d5d8de");
+    g.addColorStop(0.7, "#aeb4be");
+    g.addColorStop(1, "#8d939e");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
     for (let i = 0; i < 18; i += 1) {
@@ -286,7 +316,7 @@ export function createNightScene(canvas) {
   });
   const moon = new THREE.Mesh(
     new THREE.CircleGeometry(1.15, 48),
-    new THREE.MeshBasicMaterial({ map: moonTex, fog: false }),
+    new THREE.MeshBasicMaterial({ map: moonTex, fog: false, transparent: true }),
   );
   moon.position.set(-2.7, 8.15, -16);
   scene.add(moon);
@@ -294,9 +324,9 @@ export function createNightScene(canvas) {
     new THREE.SpriteMaterial({
       map: canvasTexture(128, 128, (ctx) => {
         const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-        g.addColorStop(0, "rgba(255, 220, 160, 0.9)");
-        g.addColorStop(0.35, "rgba(255, 190, 110, 0.28)");
-        g.addColorStop(1, "rgba(255, 180, 90, 0)");
+        g.addColorStop(0, "rgba(190, 198, 210, 0.55)");
+        g.addColorStop(0.35, "rgba(150, 158, 172, 0.16)");
+        g.addColorStop(1, "rgba(140, 148, 160, 0)");
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, 128, 128);
       }),
@@ -306,14 +336,26 @@ export function createNightScene(canvas) {
       fog: false,
     }),
   );
-  moonGlow.scale.set(5.4, 5.4, 1);
+  moonGlow.scale.set(3.6, 3.6, 1);
   moonGlow.position.copy(moon.position);
   moonGlow.position.z += 0.2;
   scene.add(moonGlow);
+  const sun = new THREE.Mesh(
+    new THREE.CircleGeometry(1.45, 40),
+    new THREE.MeshBasicMaterial({ color: 0xfff6d2, fog: false, transparent: true, opacity: 0 }),
+  );
+  sun.position.set(-2.5, 8.35, -15.6);
+  scene.add(sun);
+  const sunGlow = moonGlow.clone();
+  sunGlow.material = moonGlow.material.clone();
+  sunGlow.material.opacity = 0;
+  sunGlow.scale.set(6.2, 6.2, 1);
+  sunGlow.position.copy(sun.position);
+  scene.add(sunGlow);
 
   const ground = new THREE.Mesh(
     new THREE.CircleGeometry(40, 48),
-    new THREE.MeshStandardMaterial({ map: stoneTex, color: 0x5c564e, roughness: 0.92 }),
+    new THREE.MeshStandardMaterial({ map: stoneTex, color: 0x3e4148, roughness: 0.95 }),
   );
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
@@ -322,8 +364,9 @@ export function createNightScene(canvas) {
   const tower = new THREE.Group();
   tower.position.set(3.55, 0, -5.2);
   scene.add(tower);
-  const roofMat = new THREE.MeshStandardMaterial({ map: roofTex, roughness: 0.68, metalness: 0.04, side: THREE.DoubleSide });
-  const wallMat = new THREE.MeshStandardMaterial({ map: plasterTex, color: 0xe0c394, roughness: 0.84 });
+  const roofMat = new THREE.MeshStandardMaterial({ map: roofTex, color: 0x8a8684, roughness: 0.78, metalness: 0.02, side: THREE.DoubleSide });
+  const wallMat = new THREE.MeshStandardMaterial({ map: plasterTex, color: 0x8d8880, roughness: 0.9 });
+  const windowMats = [];
   const woodMat = new THREE.MeshStandardMaterial({ color: 0x6a3420, roughness: 0.72 });
   const trimMat = new THREE.MeshStandardMaterial({ color: 0xd4ae55, metalness: 0.72, roughness: 0.32, envMap: env });
 
@@ -356,14 +399,15 @@ export function createNightScene(canvas) {
       const win = new THREE.Mesh(
         new THREE.PlaneGeometry(radius * 0.32, bodyH * 0.48),
         new THREE.MeshStandardMaterial({
-          color: 0x3a1a08,
-          emissive: 0xffa040,
-          emissiveIntensity: 0.85 + (k % 3) * 0.18,
+          color: 0x2a241c,
+          emissive: 0xc4843a,
+          emissiveIntensity: 0.22 + (k % 3) * 0.05,
         }),
       );
       win.position.set(Math.sin(face) * dist, y + bodyH * 0.5, Math.cos(face) * dist);
       win.rotation.y = face;
       tower.add(win);
+      windowMats.push(win.material);
 
       const corner = face + Math.PI / 8;
       const cornerDist = (radius / Math.cos(Math.PI / 8)) * 0.99;
@@ -446,7 +490,7 @@ export function createNightScene(canvas) {
     group.scale.setScalar(scale);
     const body = new THREE.Mesh(
       new THREE.SphereGeometry(0.38, 20, 14),
-      new THREE.MeshStandardMaterial({ color: 0xd8231a, emissive: 0xff5a1a, emissiveIntensity: 1.15, roughness: 0.55 }),
+      new THREE.MeshStandardMaterial({ color: 0x6a2420, emissive: 0x8a3020, emissiveIntensity: 0.28, roughness: 0.7 }),
     );
     body.scale.set(1, 1.18, 1);
     group.add(body);
@@ -552,11 +596,15 @@ export function createNightScene(canvas) {
   fireLight.shadow.mapSize.set(1024, 1024);
   scene.add(fireLight);
 
-  scene.add(new THREE.HemisphereLight(0x6a74b0, 0x3a1a0a, 0.62));
-  const moonLight = new THREE.DirectionalLight(0x9aadd8, 0.85);
+  const hemi = new THREE.HemisphereLight(0x6a7384, 0x1a1c20, 0.38);
+  scene.add(hemi);
+  const moonLight = new THREE.DirectionalLight(0x8b95a8, 0.42);
   moonLight.position.set(-6, 12, 5);
   scene.add(moonLight);
-  const towerLight = new THREE.PointLight(0xffa050, 10, 16, 1.8);
+  const sunLight = new THREE.DirectionalLight(0xfff1c8, 0);
+  sunLight.position.set(4, 10, 6);
+  scene.add(sunLight);
+  const towerLight = new THREE.PointLight(0xffa050, 2.2, 16, 1.8);
   towerLight.position.set(2.7, 4.2, -3.2);
   scene.add(towerLight);
 
@@ -604,7 +652,55 @@ export function createNightScene(canvas) {
     burn: 0,
     flamePower: 0.42,
     paperY: 3.62,
+    mood: 0,
+    moodTarget: 0,
   };
+
+  const gloomyFog = new THREE.Color(0x16181e);
+  const brightFog = new THREE.Color(0xf0d7a0);
+  const gloomyGround = new THREE.Color(0x3e4148);
+  const brightGround = new THREE.Color(0xcbb892);
+  const gloomyRoof = new THREE.Color(0x7d7874);
+  const brightRoof = new THREE.Color(0xffffff);
+  const gloomyWall = new THREE.Color(0x8a847c);
+  const brightWall = new THREE.Color(0xf0d7a8);
+
+  function applyMood(mood) {
+    skySphere.material.uniforms.uMood.value = mood;
+    scene.fog.color.copy(gloomyFog).lerp(brightFog, mood);
+    scene.fog.density = THREE.MathUtils.lerp(0.04, 0.008, mood);
+    renderer.toneMappingExposure = THREE.MathUtils.lerp(0.78, 1.22, mood);
+    hemi.color.set(0x6a7384).lerp(new THREE.Color(0xfff4dc), mood);
+    hemi.groundColor.set(0x1a1c20).lerp(new THREE.Color(0xc4a46a), mood);
+    hemi.intensity = THREE.MathUtils.lerp(0.34, 0.95, mood);
+    moonLight.intensity = THREE.MathUtils.lerp(0.38, 0.15, mood);
+    sunLight.intensity = THREE.MathUtils.lerp(0, 1.55, mood);
+    towerLight.intensity = THREE.MathUtils.lerp(1.6, 8, mood);
+    moon.material.opacity = 1;
+    moon.visible = mood < 0.85;
+    moon.material.opacity = THREE.MathUtils.lerp(1, 0, Math.max(0, (mood - 0.45) / 0.4));
+    moonGlow.material.opacity = THREE.MathUtils.lerp(0.55, 0, mood);
+    sun.material.opacity = mood;
+    sun.visible = mood > 0.04;
+    sunGlow.material.opacity = mood * 0.7;
+    stars.material.opacity = THREE.MathUtils.lerp(0.42, 0, mood);
+    ground.material.color.copy(gloomyGround).lerp(brightGround, mood);
+    roofMat.color.copy(gloomyRoof).lerp(brightRoof, mood);
+    wallMat.color.copy(gloomyWall).lerp(brightWall, mood);
+    windowMats.forEach((mat, index) => {
+      mat.emissiveIntensity = THREE.MathUtils.lerp(0.18 + (index % 3) * 0.04, 1.15, mood);
+    });
+    lanterns.forEach((lantern) => {
+      const body = lantern.children[0];
+      if (body?.material) {
+        body.material.emissiveIntensity = THREE.MathUtils.lerp(0.22, 1.35, mood);
+        body.material.color.set(0x6a2420).lerp(new THREE.Color(0xe23a28), mood);
+      }
+    });
+    mountains.forEach((item, index) => {
+      item.mesh.material.color.copy(item.gloomy).lerp(item.bright, mood * (0.75 + index * 0.08));
+    });
+  }
 
   function resize() {
     const width = canvas.clientWidth || 1;
@@ -629,23 +725,28 @@ export function createNightScene(canvas) {
       paper.material.uniforms.uBurn.value = 0;
       edgeFlame.visible = false;
       money.visible = false;
-      coals.material.emissiveIntensity = 0.8;
+      coals.material.emissiveIntensity = 0.45;
+      state.mood = 0;
+      state.moodTarget = 0;
+      applyMood(0);
     } else if (phase === "burn") {
       state.burn = 0;
       money.visible = false;
       paper.visible = true;
       edgeFlame.visible = true;
-      coals.material.emissiveIntensity = 1.6;
+      coals.material.emissiveIntensity = 1.15;
+      state.moodTarget = 0;
     } else if (phase === "result") {
       state.burn = 1.15;
       paper.visible = false;
       edgeFlame.visible = false;
       money.visible = true;
       state.flamePower = 0.7;
+      state.moodTarget = 1;
       coals.material.emissiveIntensity = 1.25;
       moneyItems.forEach((item, index) => {
-        item.holder.position.set(item.x, 1.2 + (index % 9) * 0.62, item.z);
-        item.holder.scale.setScalar(0.52);
+        item.holder.position.set(item.x, 0.8 + (index % 8) * 0.5, item.z);
+        item.holder.scale.setScalar(0.68);
       });
     }
   }
@@ -660,6 +761,11 @@ export function createNightScene(canvas) {
   }
 
   function update(time, dt = 1 / 60) {
+    const moodStep = 1 - Math.exp(-dt * 2.4);
+    state.mood += (state.moodTarget - state.mood) * moodStep;
+    if (Math.abs(state.moodTarget - state.mood) < 0.002) state.mood = state.moodTarget;
+    applyMood(state.mood);
+
     const flicker = 0.92 + Math.sin(time * 9.0) * 0.05 + Math.sin(time * 17.0) * 0.03;
     updateFlameCluster(flame, time, state.flamePower * flicker * 0.82, 0.62 + state.flamePower * 0.78);
     embers.material.uniforms.uTime.value = time;
@@ -688,7 +794,7 @@ export function createNightScene(canvas) {
         item.holder.position.x = item.x + Math.sin(time * 0.8 + item.phase) * 0.25;
         item.holder.rotation.x += item.spin * dt * 1.4;
         item.holder.rotation.y += item.spin * dt * 1.1;
-        if (item.holder.position.y < -0.2) item.holder.position.y = 7.4 + Math.random() * 1.2;
+        if (item.holder.position.y < -0.2) item.holder.position.y = 4.5 + Math.random() * 0.5;
       });
     }
   }
@@ -698,6 +804,7 @@ export function createNightScene(canvas) {
   }
 
   resize();
+  applyMood(0);
 
   return {
     renderer,
@@ -709,5 +816,6 @@ export function createNightScene(canvas) {
     update,
     render,
     getPhase: () => state.phase,
+    getMood: () => state.mood,
   };
 }

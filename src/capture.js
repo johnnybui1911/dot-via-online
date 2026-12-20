@@ -62,25 +62,24 @@ export function createCapture({ sceneCanvas, recorderCanvas }) {
     }
 
     if (overlay.phase === "result") {
-      ctx.fillStyle = "#ffd98a";
+      ctx.fillStyle = "rgba(255, 244, 214, 0.9)";
+      ctx.beginPath();
+      ctx.roundRect(48, 108, width - 96, 300, 28);
+      ctx.fill();
+      ctx.fillStyle = "#7a220c";
       ctx.font = '700 26px "Be Vietnam Pro", sans-serif';
       ctx.fillText(overlay.shopName.toUpperCase(), width / 2, 150);
-      ctx.fillStyle = "#ffe39a";
       ctx.font = '700 78px "Lora", serif';
-      ctx.shadowColor = "rgba(255, 170, 60, 0.7)";
-      ctx.shadowBlur = 18;
       ctx.fillText("Lộc tới!", width / 2, 240);
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = "#fff4dc";
       ctx.font = '700 30px "Be Vietnam Pro", sans-serif';
       const wish = `Chúc ${overlay.shopName}`;
-      drawWrapped(ctx, wish, width / 2, 320, width - 80, 38);
-      ctx.fillStyle = "#f3d9b0";
+      drawWrapped(ctx, wish, width / 2, 320, width - 120, 38);
+      ctx.fillStyle = "#6a3414";
       ctx.font = '600 26px "Be Vietnam Pro", sans-serif';
       ctx.fillText("buôn may bán đắt, tiền vào như nước", width / 2, 372);
     }
 
-    ctx.fillStyle = "rgba(232, 210, 176, 0.86)";
+    ctx.fillStyle = overlay.phase === "result" ? "rgba(90, 42, 16, 0.88)" : "rgba(210, 214, 220, 0.82)";
     ctx.font = '500 20px "Be Vietnam Pro", sans-serif';
     ctx.fillText(DISCLAIMER, width / 2, height - 48);
   }

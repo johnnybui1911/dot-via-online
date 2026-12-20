@@ -6,6 +6,7 @@ const DISCLAIMER = "Trò vui giải trí dành cho shop online";
 const BURN_MS = 6200;
 const RESULT_RECORD_MS = 4200;
 
+const stage = document.getElementById("stage");
 const canvas = document.getElementById("scene");
 const ui = document.getElementById("ui");
 const toastEl = document.getElementById("toast");
@@ -155,6 +156,7 @@ function enterResult() {
   state.phase = "result";
   state.resultStartedAt = performance.now();
   scene.setPhase("result");
+  stage.classList.add("is-bright");
   renderResult();
   capture.setOverlay({ phase: "result", shopName: state.shopName, situation: state.situation });
   clearTimeout(recordStopTimer);
@@ -166,6 +168,7 @@ function resetToStart() {
   capture.stop();
   state.phase = "start";
   scene.setPhase("start");
+  stage.classList.remove("is-bright");
   scene.setPaper(state.shopName, state.situation);
   renderStart();
 }
@@ -224,6 +227,7 @@ async function boot() {
 
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const burnMs = reduceMotion ? 2800 : BURN_MS;
+  state.holdBurn = false;
 
   let last = performance.now();
   state.holdBurn = false;
