@@ -2,7 +2,7 @@
 
 Trò vui giải trí dành cho shop online. MVP chạy trên trình duyệt điện thoại, không cần đăng nhập hay máy chủ.
 
-Bản đang chạy: https://dotviaonline.jblabs.me
+Bản đang chạy: https://dotvia.jblabs.me
 
 ## Chạy thử
 
@@ -53,4 +53,4 @@ npm run build
 npm run deploy
 ```
 
-`npm run deploy` build rồi đưa thư mục `dist/` lên Cloudflare Workers theo [`wrangler.jsonc`](wrangler.jsonc), gắn với tên miền `dotviaonline.jblabs.me`. Cần đăng nhập trước bằng `npx wrangler login`.
+`npm run deploy` build rồi đưa thư mục `dist/` lên Cloudflare Workers theo [`wrangler.jsonc`](wrangler.jsonc), gắn với tên miền `dotvia.jblabs.me`. Cần đăng nhập trước bằng `npx wrangler login`.
