@@ -12,6 +12,7 @@ const COOLDOWN_SECONDS = 1; // let a new tier settle before judging it
 const STEP_DOWN_BELOW_FPS = 45;
 const SLOW_WINDOWS_TO_STEP = 2; // one hitch (encoder start, GC) must not cost a tier
 const STALL_SECONDS = 1; // tab switches and long stalls are not render cost; slow frames are
+const FRAME_COST_CAP_SECONDS = 0.1; // one hitch counts as a 10 fps frame, not as its whole gap
 
 function gpuName(renderer) {
   const gl = renderer.getContext();
@@ -67,7 +68,7 @@ export function createQuality(initialName, apply) {
       return;
     }
     windowFrames += 1;
-    windowTime += dt;
+    windowTime += Math.min(dt, FRAME_COST_CAP_SECONDS);
     if (windowTime < WINDOW_SECONDS) return;
     const windowFps = windowFrames / windowTime;
     windowFrames = 0;

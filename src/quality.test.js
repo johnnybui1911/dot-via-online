@@ -87,3 +87,21 @@ test("tiers scale every cost down from high to low", () => {
   assert.equal(TIERS.low.bloom, false);
   assert.equal(TIERS.low.shadowSize, 0);
 });
+
+test("a device stuck at a few frames per second still steps down", () => {
+  const quality = createQuality("high", () => {});
+  run(quality, 1000, 333, 40);
+  assert.notEqual(quality.tier, "high");
+});
+
+test("two short hitches in a row do not cost a tier on a fast device", () => {
+  const quality = createQuality("high", () => {});
+  let now = run(quality, 1000, 1000 / 60, 4);
+  for (let i = 0; i < 2; i++) {
+    now += 800;
+    quality.frame(now);
+    now = run(quality, now, 1000 / 60, 1.7);
+  }
+  run(quality, now, 1000 / 60, 6);
+  assert.equal(quality.tier, "high");
+});
