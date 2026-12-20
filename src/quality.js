@@ -11,7 +11,7 @@ const WINDOW_SECONDS = 2;
 const COOLDOWN_SECONDS = 1; // let a new tier settle before judging it
 const STEP_DOWN_BELOW_FPS = 45;
 const SLOW_WINDOWS_TO_STEP = 2; // one hitch (encoder start, GC) must not cost a tier
-const SLOW_FRAME_SECONDS = 0.25; // tab switches and long stalls are not render cost
+const STALL_SECONDS = 1; // tab switches and long stalls are not render cost; slow frames are
 
 function gpuName(renderer) {
   const gl = renderer.getContext();
@@ -55,7 +55,7 @@ export function createQuality(initialName, apply) {
   function frame(now = performance.now()) {
     const dt = last ? (now - last) / 1000 : 0;
     last = now;
-    if (dt <= 0 || dt > SLOW_FRAME_SECONDS || document.hidden) return;
+    if (dt <= 0 || dt > STALL_SECONDS || document.hidden) return;
 
     recent.push(now);
     while (recent.length && now - recent[0] > 1000) recent.shift();

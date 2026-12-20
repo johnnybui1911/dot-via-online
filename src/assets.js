@@ -8,7 +8,8 @@ const FILES = ["courtyard", "burner", "props"];
 // Loads the three Blender-built GLBs. onProgress receives 0..1 across all files.
 export async function loadAssets(onProgress = () => {}) {
   const base = import.meta.env.BASE_URL;
-  const draco = new DRACOLoader().setDecoderPath(`${base}draco/`);
+  // DRACOLoader serves its own bundled decoder, which Vite emits next to the app code.
+  const draco = new DRACOLoader();
   const loader = new GLTFLoader().setDRACOLoader(draco);
   const fractions = FILES.map(() => 0);
   const report = () => onProgress(fractions.reduce((sum, f) => sum + f, 0) / FILES.length);
@@ -52,17 +53,14 @@ export function requireMaterials(root, name) {
 
 // Bakes a node (single mesh or a group of primitives) into one geometry plus material list,
 // expressed in the node's own frame, so it can feed an InstancedMesh or be re-parented.
-export function bakeNode(node, { keepTranslation = false } = {}) {
+export function bakeNode(node) {
   node.updateMatrixWorld(true);
   const toNode = new THREE.Matrix4().copy(node.matrixWorld).invert();
   const own = new THREE.Matrix4();
-  if (keepTranslation) own.copy(node.matrixWorld);
-  else {
-    const scale = new THREE.Vector3();
-    const quat = new THREE.Quaternion();
-    node.matrixWorld.decompose(new THREE.Vector3(), quat, scale);
-    own.compose(new THREE.Vector3(), quat, scale);
-  }
+  const scale = new THREE.Vector3();
+  const quat = new THREE.Quaternion();
+  node.matrixWorld.decompose(new THREE.Vector3(), quat, scale);
+  own.compose(new THREE.Vector3(), quat, scale);
 
   const geometries = [];
   const materials = [];

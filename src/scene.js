@@ -165,6 +165,16 @@ export async function createNightScene(canvas, { onProgress, onUserCamera } = {}
   function resize() {
     const width = canvas.clientWidth || 1;
     const height = canvas.clientHeight || 1;
+    // The pixel density changes when the window moves between screens or the page is zoomed.
+    if (tier) {
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, tier.pixelRatio);
+      if (renderer.getPixelRatio() !== pixelRatio) {
+        renderer.setPixelRatio(pixelRatio);
+        composer.setPixelRatio(pixelRatio);
+        fire.setPixelRatio(pixelRatio);
+        fortune.setPixelRatio(pixelRatio);
+      }
+    }
     renderer.setSize(width, height, false);
     composer.setSize(width, height);
     camera.aspect = width / height;
@@ -175,9 +185,6 @@ export async function createNightScene(canvas, { onProgress, onUserCamera } = {}
   let tier = null;
   function applyTier(next) {
     tier = next;
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, next.pixelRatio);
-    renderer.setPixelRatio(pixelRatio);
-    composer.setPixelRatio(pixelRatio);
     resize();
     const shadows = next.shadowSize > 0;
     if (renderer.shadowMap.enabled !== shadows) {
@@ -194,8 +201,6 @@ export async function createNightScene(canvas, { onProgress, onUserCamera } = {}
     renderer.shadowMap.needsUpdate = true;
     fire.setDensity(next.density);
     fortune.setDensity(next.density);
-    fire.setPixelRatio(pixelRatio);
-    fortune.setPixelRatio(pixelRatio);
   }
   const quality = createQuality(pickInitialTier(renderer), applyTier);
 
