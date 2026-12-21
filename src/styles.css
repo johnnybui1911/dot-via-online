@@ -376,7 +376,7 @@
   --btn-text: #fff;
   --btn-border: #fff6ea;
   --btn-radius: 999px;
-  --btn-shadow: 0 5px 0 #96302d, 0 12px 24px rgba(80, 30, 50, 0.35);
+  --btn-shadow: 0 8px 20px rgba(80, 30, 50, 0.28);
   --btn-weight: 800;
   --btn-case: none;
   --ghost-bg: rgba(255, 246, 234, 0.94);
