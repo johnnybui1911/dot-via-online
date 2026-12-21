@@ -1,0 +1,9 @@
+{
+  // Static site on Cloudflare Workers: `npm run build` writes dist/, wrangler uploads it.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "dot-via-online",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" },
+  // wrangler creates the DNS record and certificate for a custom domain route.
+  "routes": [{ "pattern": "dotvia.jblabs.me", "custom_domain": true }]
+}

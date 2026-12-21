@@ -1,54 +1,433 @@
+/* Self-hosted fonts (@fontsource, Latin + Vietnamese subsets, only the weights in use). The browser
+   downloads a face only when text in the active theme uses it. */
 @font-face {
   font-family: "Be Vietnam Pro";
-  src: url("/fonts/BeVietnamPro-Regular.ttf") format("truetype");
+  src: url("/fonts/be-vietnam-pro-vietnamese-400-normal.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
 }
 @font-face {
   font-family: "Be Vietnam Pro";
-  src: url("/fonts/BeVietnamPro-Medium.ttf") format("truetype");
+  src: url("/fonts/be-vietnam-pro-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Be Vietnam Pro";
+  src: url("/fonts/be-vietnam-pro-vietnamese-500-normal.woff2") format("woff2");
   font-weight: 500;
   font-display: swap;
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
 }
 @font-face {
   font-family: "Be Vietnam Pro";
-  src: url("/fonts/BeVietnamPro-SemiBold.ttf") format("truetype");
+  src: url("/fonts/be-vietnam-pro-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Be Vietnam Pro";
+  src: url("/fonts/be-vietnam-pro-vietnamese-600-normal.woff2") format("woff2");
   font-weight: 600;
   font-display: swap;
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
 }
 @font-face {
   font-family: "Be Vietnam Pro";
-  src: url("/fonts/BeVietnamPro-Bold.ttf") format("truetype");
+  src: url("/fonts/be-vietnam-pro-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Be Vietnam Pro";
+  src: url("/fonts/be-vietnam-pro-vietnamese-700-normal.woff2") format("woff2");
   font-weight: 700;
   font-display: swap;
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
 }
 @font-face {
   font-family: "Be Vietnam Pro";
-  src: url("/fonts/BeVietnamPro-ExtraBold.ttf") format("truetype");
+  src: url("/fonts/be-vietnam-pro-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Be Vietnam Pro";
+  src: url("/fonts/be-vietnam-pro-vietnamese-800-normal.woff2") format("woff2");
   font-weight: 800;
   font-display: swap;
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
 }
 @font-face {
-  font-family: "Lora";
-  src: url("/fonts/Lora-VariableFont_wght.ttf") format("truetype");
-  font-weight: 400 700;
+  font-family: "Be Vietnam Pro";
+  src: url("/fonts/be-vietnam-pro-latin-800-normal.woff2") format("woff2");
+  font-weight: 800;
   font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
   font-family: "Lora";
-  src: url("/fonts/Lora-Italic-VariableFont_wght.ttf") format("truetype");
-  font-weight: 400 700;
+  src: url("/fonts/lora-vietnamese-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: "Lora";
+  src: url("/fonts/lora-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Lora";
+  src: url("/fonts/lora-vietnamese-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: "Lora";
+  src: url("/fonts/lora-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Lora";
+  src: url("/fonts/lora-vietnamese-500-italic.woff2") format("woff2");
+  font-weight: 500;
   font-style: italic;
   font-display: swap;
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: "Lora";
+  src: url("/fonts/lora-latin-500-italic.woff2") format("woff2");
+  font-weight: 500;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Phudu";
+  src: url("/fonts/phudu-vietnamese-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: "Phudu";
+  src: url("/fonts/phudu-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Playfair Display";
+  src: url("/fonts/playfair-display-vietnamese-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: "Playfair Display";
+  src: url("/fonts/playfair-display-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Playfair Display";
+  src: url("/fonts/playfair-display-vietnamese-900-normal.woff2") format("woff2");
+  font-weight: 900;
+  font-display: swap;
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: "Playfair Display";
+  src: url("/fonts/playfair-display-latin-900-normal.woff2") format("woff2");
+  font-weight: 900;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Baloo 2";
+  src: url("/fonts/baloo-2-vietnamese-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: "Baloo 2";
+  src: url("/fonts/baloo-2-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Baloo 2";
+  src: url("/fonts/baloo-2-vietnamese-800-normal.woff2") format("woff2");
+  font-weight: 800;
+  font-display: swap;
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: "Baloo 2";
+  src: url("/fonts/baloo-2-latin-800-normal.woff2") format("woff2");
+  font-weight: 800;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Quicksand";
+  src: url("/fonts/quicksand-vietnamese-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: "Quicksand";
+  src: url("/fonts/quicksand-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Quicksand";
+  src: url("/fonts/quicksand-vietnamese-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: "Quicksand";
+  src: url("/fonts/quicksand-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* ---------- themes ----------
+   The skin of the whole interface comes from these custom properties; the root's data-theme picks
+   the block. The saved image and video read the same properties (see capture.js). */
 :root {
   color-scheme: dark;
-  --gold: #f6d98a;
-  --gold-deep: #c8882a;
-  --cream: #fff4dc;
-  --ink: #3a1604;
-  --night: #070814;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --control: 44px;
+  --page-pad: max(20px, calc((100% - 440px) / 2));
+
+  /* Courtyard (also the fallback for a missing property). */
+  --font-display: "Lora", serif;
+  --font-body: "Be Vietnam Pro", system-ui, sans-serif;
+  --body-weight: 400;
+  --display-weight: 700;
+  --line-weight: 600;
+  --bg: #05070f;
+  --scrim-rgb: 5, 7, 15;
+  --scrim-k: 1;
+  --text: #fbf1dc;
+  --muted: #d8cdb6;
+  --accent: #e8c88a;
+  --line: #8a7450;
+  --focus: #e8c88a;
+  --panel: rgba(7, 9, 18, 0.78);
+  --note: #cfc4ad;
+  --note-glow: rgba(0, 0, 0, 0.9);
+
+  --btn-bg: #e9a23b;
+  --btn-bg-hover: #f6b653;
+  --btn2-bg: linear-gradient(#b23a22, #8e2716);
+  --btn2-bg-hover: linear-gradient(#c2452b, #9c2d1a);
+  --btn2-text: #fff0d6;
+  --btn2-border: #e9a23b;
+  --btn-text: #1c0f04;
+  --btn-border: transparent;
+  --btn-radius: 4px;
+  --btn-shadow: 0 0 28px rgba(233, 162, 59, 0.35);
+  --btn-weight: 600;
+  --btn-case: none;
+  --ghost-bg: rgba(10, 10, 18, 0.6);
+  --ghost-text: #fbe6b8;
+  --ghost-border: #e8c88a;
+
+  --input-bg: rgba(10, 10, 18, 0.78);
+  --input-text: #fbf1dc;
+  --input-border: #8a7450;
+  --input-focus: #e8c88a;
+  --input-radius: 4px;
+  --placeholder: #a99d86;
+  --label: #d8cdb6;
+  --chip-bg: rgba(10, 10, 18, 0.6);
+  --chip-text: #d8cdb6;
+  --chip-border: #6a5d48;
+  --chip-on-bg: rgba(232, 200, 138, 0.16);
+  --chip-on-border: #e8c88a;
+  --chip-on-text: #fbe6b8;
+  --chip-radius: 4px;
+
+  --snd-bg: rgba(8, 9, 16, 0.62);
+  --snd-text: #e8c88a;
+  --snd-border: #8a7450;
+
+  --card-radius: 6px;
+  --card-border: #6a5d48;
+  --card-on: #e8c88a;
+  --card-on-glow: rgba(232, 200, 138, 0.45);
+
+  /* Hero title and result text: a thin outline, a soft even glow, a gradient fill with a solid
+     fallback. No offset shadow. */
+  --res-outline: #4a1205;
+  --res-glow: rgba(30, 6, 0, 0.85);
+  --res-glow-soft: rgba(30, 6, 0, 0.5);
+  --res-g0: #fff6e0;
+  --res-g1: #ffe3a3;
+  --res-g2: #f6c777;
+  --res-line: #fff6e0;
+  --res-small: #ffe3a3;
+  --res-line-case: none;
+}
+
+:root[data-theme="lacquer"] {
+  --font-display: "Playfair Display", "Be Vietnam Pro", serif;
+  --font-body: "Be Vietnam Pro", system-ui, sans-serif;
+  --body-weight: 500;
+  --display-weight: 900;
+  --line-weight: 700;
+  --bg: #080302;
+  --scrim-rgb: 8, 3, 2;
+  --text: #f4ead6;
+  --muted: #eadfc6;
+  --accent: #f2c14e;
+  --line: #9a762c;
+  --focus: #ffe9a8;
+  --panel: rgba(24, 9, 6, 0.86);
+  --note: #d6cab1;
+
+  --btn-bg: linear-gradient(#c9341f, #a81f15);
+  --btn-bg-hover: linear-gradient(#d8402a, #b92619);
+  --btn2-bg: linear-gradient(#f9dc86, #e2ac3a);
+  --btn2-bg-hover: linear-gradient(#fde59a, #ecb848);
+  --btn2-text: #4a1206;
+  --btn2-border: #fff3c4;
+  --btn-text: #fff3d6;
+  --btn-border: #f7d77a;
+  --btn-radius: 3px;
+  --btn-shadow: 0 0 28px rgba(194, 42, 30, 0.5), inset 0 1px 0 rgba(255, 220, 160, 0.5);
+  --btn-weight: 900;
+  --btn-case: uppercase;
+  --ghost-bg: rgba(24, 9, 6, 0.7);
+  --ghost-text: #f6dc92;
+  --ghost-border: #f2c14e;
+
+  --input-bg: rgba(24, 9, 6, 0.82);
+  --input-text: #fdf3dc;
+  --input-border: #9a762c;
+  --input-focus: #ffe08a;
+  --input-radius: 3px;
+  --placeholder: #b3a284;
+  --label: #f0d9a0;
+  --chip-bg: rgba(24, 9, 6, 0.82);
+  --chip-text: #eadfc6;
+  --chip-border: #9a762c;
+  --chip-on-bg: #8f1f14;
+  --chip-on-border: #ffd870;
+  --chip-on-text: #fff3d6;
+  --chip-radius: 3px;
+
+  --snd-bg: rgba(16, 6, 4, 0.55);
+  --snd-text: #f6dc92;
+  --snd-border: rgba(242, 193, 78, 0.7);
+
+  --card-radius: 3px;
+  --card-border: #9a762c;
+  --card-on: #ffd870;
+  --card-on-glow: rgba(255, 216, 112, 0.5);
+
+  --res-outline: #4a1206;
+  --res-glow: rgba(40, 8, 0, 0.7);
+  --res-glow-soft: rgba(60, 12, 0, 0.45);
+  --res-g0: #fffbe0;
+  --res-g1: #ffe28a;
+  --res-g2: #f7b733;
+  --res-line: #ffd66e;
+  --res-small: #fff0c0;
+  --res-line-case: uppercase;
+}
+
+:root[data-theme="gentle"] {
+  --font-display: "Baloo 2", "Quicksand", sans-serif;
+  --font-body: "Quicksand", system-ui, sans-serif;
+  --body-weight: 600;
+  --display-weight: 800;
+  --line-weight: 700;
+  --bg: #2d2b4d;
+  --scrim-rgb: 52, 40, 84;
+  --scrim-k: 0.7;
+  --text: #fff6ea;
+  --muted: #f6e9e0;
+  --accent: #ffe7a8;
+  --line: #ecc4b0;
+  --focus: #7a4bd0;
+  --panel: rgba(255, 246, 236, 0.96);
+  --note: #f6e9e0;
+  --note-glow: rgba(52, 40, 84, 0.9);
+
+  --btn-bg: linear-gradient(#c6423a, #b53a34);
+  --btn-bg-hover: linear-gradient(#cf4c43, #bb3f39);
+  --btn2-bg: linear-gradient(#ffd27a, #f5b54a);
+  --btn2-bg-hover: linear-gradient(#ffdb92, #f8c063);
+  --btn2-text: #6a2a22;
+  --btn2-border: #fff6ea;
+  --btn-text: #fff;
+  --btn-border: #fff6ea;
+  --btn-radius: 999px;
+  --btn-shadow: 0 8px 20px rgba(80, 30, 50, 0.28);
+  --btn-weight: 800;
+  --btn-case: none;
+  --ghost-bg: rgba(255, 246, 234, 0.94);
+  --ghost-text: #8a3230;
+  --ghost-border: #ecc4b0;
+
+  --input-bg: #fff;
+  --input-text: #4a2a26;
+  --input-border: #ecc4b0;
+  --input-focus: #c2413b;
+  --input-radius: 16px;
+  --placeholder: #86655d;
+  --label: #6a3d36;
+  --chip-bg: #fff;
+  --chip-text: #6a3d36;
+  --chip-border: #ecc4b0;
+  --chip-on-bg: #b53a34;
+  --chip-on-border: #b53a34;
+  --chip-on-text: #fff;
+  --chip-radius: 999px;
+
+  --snd-bg: rgba(255, 246, 234, 0.92);
+  --snd-text: #9a4a40;
+  --snd-border: #f3c7b0;
+
+  --card-radius: 22px;
+  --card-border: #f3c7b0;
+  --card-on: #fff6ea;
+  --card-on-glow: rgba(255, 231, 168, 0.8);
+
+  --res-outline: #8a3230;
+  --res-glow: rgba(110, 40, 50, 0.5);
+  --res-glow-soft: rgba(110, 40, 50, 0.35);
+  --res-g0: #ffffff;
+  --res-g1: #fff1bd;
+  --res-g2: #ffe08f;
+  --res-line: #fffdf4;
+  --res-small: #fffdf4;
+  --res-line-case: none;
 }
 
 * {
@@ -60,30 +439,26 @@ html,
 body {
   margin: 0;
   height: 100%;
-  background: var(--night);
-  color: var(--cream);
-  font-family: "Be Vietnam Pro", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-weight: var(--body-weight);
   overflow: hidden;
 }
 
-#app {
-  height: 100%;
-  height: 100dvh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background:
-    radial-gradient(circle at 50% 20%, #1a1633 0%, #070814 62%);
-}
-
+#app,
 #stage {
-  position: relative;
-  container-type: size;
-  width: min(100vw, calc(100dvh * 9 / 16));
-  height: min(100dvh, calc(100vw * 16 / 9));
+  position: fixed;
+  inset: 0;
   overflow: hidden;
-  background: #070814;
-  box-shadow: 0 0 0 1px rgba(246, 217, 138, 0.08);
+  background: var(--bg);
+}
+
+/* The last frame of the previous theme stays up while the next one loads. */
+#backdrop {
+  position: absolute;
+  inset: 0;
+  background: center / cover no-repeat;
 }
 
 #scene {
@@ -92,17 +467,28 @@ body {
   width: 100%;
   height: 100%;
   display: block;
+  touch-action: none;
 }
 
+/* The overlay never takes pointer events itself: drags anywhere outside a control reach the canvas. */
 #ui {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 #ui button,
-#ui input {
+#ui input,
+#ui label,
+.sound {
   pointer-events: auto;
+}
+
+#ui input[type="text"] {
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 #recorder {
@@ -116,291 +502,718 @@ body {
 
 #fallback {
   position: fixed;
-  inset: auto 24px 24px;
+  inset: auto 24px calc(24px + var(--safe-bottom));
   margin: 0;
   padding: 14px 16px;
-  border-radius: 14px;
-  background: rgba(20, 10, 8, 0.92);
-  color: var(--cream);
+  border-radius: var(--input-radius);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
   text-align: center;
+  line-height: 1.45;
 }
 
+button {
+  cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- sound toggle ---------- */
+.sound {
+  position: absolute;
+  z-index: 3;
+  top: calc(var(--safe-top) + 12px);
+  right: max(12px, env(safe-area-inset-right, 0px));
+  width: var(--control);
+  height: var(--control);
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1.5px solid var(--snd-border);
+  background: var(--snd-bg);
+  color: var(--snd-text);
+}
+
+.sound:hover {
+  border-color: var(--snd-text);
+}
+
+.sound svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+
+.sound .wave {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.sound[data-on="true"] .icon-off,
+.sound[data-on="false"] .icon-on {
+  display: none;
+}
+
+/* ---------- screens ---------- */
 .screen {
   position: absolute;
   inset: 0;
   display: flex;
   flex-direction: column;
-  padding:
-    calc(3.2cqh + env(safe-area-inset-top))
-    6.5cqw
-    calc(2.2cqh + env(safe-area-inset-bottom));
+  padding: calc(var(--safe-top) + 18px) var(--page-pad) calc(var(--safe-bottom) + 18px);
+  /* A scrim behind the text at the top and the controls at the bottom. */
+  background: linear-gradient(
+    180deg,
+    rgba(var(--scrim-rgb), calc(0.82 * var(--scrim-k))) 0%,
+    rgba(var(--scrim-rgb), 0) 24%,
+    rgba(var(--scrim-rgb), 0) 50%,
+    rgba(var(--scrim-rgb), calc(0.86 * var(--scrim-k))) 78%,
+    rgba(var(--scrim-rgb), calc(0.94 * var(--scrim-k))) 100%
+  );
 }
 
-.brand {
-  margin: 0;
-  text-align: center;
-  font-family: "Lora", serif;
-  font-weight: 700;
-  font-size: 3.3cqh;
-  letter-spacing: 0.04em;
-  color: var(--gold);
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.75), 0 0 24px rgba(255, 170, 60, 0.28);
+.screen[data-screen="burn"] {
+  background: linear-gradient(
+    180deg,
+    rgba(var(--scrim-rgb), calc(0.82 * var(--scrim-k))) 0%,
+    rgba(var(--scrim-rgb), 0) 30%,
+    rgba(var(--scrim-rgb), 0) 86%,
+    rgba(var(--scrim-rgb), calc(0.7 * var(--scrim-k))) 100%
+  );
 }
 
-.lead {
-  margin: 0.6cqh 0 0;
-  text-align: center;
-  font-size: 1.7cqh;
-  line-height: 1.35;
-  color: #f1dcc0;
+/* The paper close-up needs the top of the screen clear; the form carries its own scrim. */
+.screen[data-screen="form"] {
+  background: none;
+}
+
+/* The intro keeps the scene bright: only the controls at the bottom get a scrim. */
+.screen[data-screen="intro"],
+.screen[data-screen="result"] {
+  background: linear-gradient(
+    180deg,
+    rgba(var(--scrim-rgb), 0) 52%,
+    rgba(var(--scrim-rgb), calc(0.78 * var(--scrim-k))) 78%,
+    rgba(var(--scrim-rgb), calc(0.9 * var(--scrim-k))) 100%
+  );
+}
+
+.screen[data-screen="loading"] {
+  background: var(--bg);
+  align-items: center;
 }
 
 .spacer {
   flex: 1;
 }
 
-.panel {
+.brand {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-size: clamp(26px, 7.6vw, 32px);
+  line-height: 1.15;
+  color: var(--text);
+  text-shadow: 0 0 14px rgba(0, 0, 0, 0.8);
+}
+
+.loading {
   display: flex;
   flex-direction: column;
-  gap: 1.15cqh;
-  padding: 1.6cqh 1.5cqh 1.4cqh;
-  border-radius: 2.2cqh;
-  background: linear-gradient(180deg, rgba(16, 10, 18, 0.62), rgba(12, 8, 10, 0.86));
-  border: 1px solid rgba(246, 217, 138, 0.28);
-  backdrop-filter: blur(10px);
+  align-items: center;
+  gap: 16px;
+}
+
+.loading-track {
+  width: 180px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+}
+
+.loading-fill {
+  width: var(--progress, 0%);
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.2s ease;
+}
+
+/* ---------- layered display text (hero title and result) ----------
+   The outline layer (.st) and the fill layer (.fl) share one grid cell, so they cannot drift
+   apart. The generous padding keeps the gradient behind descenders (g, y) on Safari. The glow is
+   a zero-offset shadow: no stepped drop shadow, which doubles the letters. */
+.lay {
+  position: relative;
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  max-width: 100%;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  line-height: 1.12;
+}
+
+.lay > span {
+  grid-area: 1 / 1;
+  display: block;
+  padding: 0.22em 0.12em;
+  margin: -0.22em -0.12em;
+}
+
+.lay .st {
+  color: transparent;
+  -webkit-text-stroke: 0.05em var(--res-outline);
+  text-shadow: 0 0 0.24em var(--res-glow-soft);
+}
+
+.lay .fl {
+  position: relative;
+  color: var(--res-g1);
+  background: linear-gradient(180deg, var(--res-g0) 14%, var(--res-g1) 52%, var(--res-g2) 88%);
+}
+
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .lay .fl {
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+}
+
+/* Lines under the name: solid fill, a lighter weight and a hairline outline so they stay crisp. */
+.lay.plain {
+  font-weight: var(--line-weight);
+}
+
+.lay.plain .st {
+  -webkit-text-stroke-width: 0.06em;
+  text-shadow: 0 0 0.3em var(--res-glow-soft);
+}
+
+.lay.plain .fl {
+  background: none;
+  color: var(--res-line);
+  -webkit-text-fill-color: var(--res-line);
+}
+
+.lay.small .fl {
+  color: var(--res-small);
+  -webkit-text-fill-color: var(--res-small);
+}
+
+/* ---------- intro ---------- */
+.screen[data-screen="intro"] {
+  align-items: center;
+}
+
+/* The title is the hero of the screen, centred in it, but never lower than the cards allow. */
+.hero {
+  position: absolute;
+  left: 0;
+  right: 0;
+  --hero-size: clamp(36px, min(17vw, 10.5vh), 104px);
+  margin: 0;
+  top: min(50%, calc(100% - 290px - 1.1 * var(--hero-size)));
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.02em;
+  padding: 0 16px;
+  font-size: var(--hero-size);
+  text-align: center;
+  pointer-events: none;
+}
+
+.hero .lay {
+  font-size: 1em;
+  line-height: 1.08;
+  animation: hero-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.hero .lay:nth-child(2) {
+  animation-delay: 0.18s;
+}
+
+@keyframes hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+}
+
+.picker {
+  width: 100%;
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.picker legend {
+  padding: 0;
+}
+
+.themes {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.theme-card {
+  position: relative;
+  flex: 1 1 0;
+  max-width: 132px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.theme-frame {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  border: 2px solid var(--card-border);
+  border-radius: var(--card-radius);
+  overflow: hidden;
+  background: var(--bg);
+  opacity: 0.8;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+
+.theme-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.theme-name {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--muted);
+  text-shadow: 0 1px 6px var(--note-glow);
+}
+
+.theme-card input:checked + .theme-frame {
+  border-color: var(--card-on);
+  box-shadow: 0 0 0 2px var(--card-on), 0 0 22px var(--card-on-glow);
+  opacity: 1;
+}
+
+.theme-card input:checked + .theme-frame::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+      center / 16px no-repeat,
+    var(--btn-bg);
+  border: 1.5px solid var(--card-on);
+}
+
+.theme-card input:checked ~ .theme-name {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.theme-card input:focus-visible + .theme-frame {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.theme-status {
+  min-height: 18px;
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+  text-shadow: 0 1px 6px var(--note-glow);
+}
+
+.theme-progress {
+  width: 120px;
+  height: 3px;
+  margin: 6px auto 0;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.25);
+  overflow: hidden;
+}
+
+.theme-progress[hidden] {
+  display: none;
+}
+
+.theme-progress .loading-fill {
+  background: var(--accent);
+}
+
+.btn-start {
+  width: 100%;
+  min-height: 60px;
+  font-size: 21px;
+  letter-spacing: 3px;
+}
+
+.btn[disabled] {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+/* ---------- form ---------- */
+.panel {
+  transition: transform 0.18s ease;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Scrim behind the form, reaching the screen edges and fading out above it. */
+.panel::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -36px -100vw calc(-18px - var(--safe-bottom));
+  background: linear-gradient(
+    180deg,
+    rgba(var(--scrim-rgb), 0),
+    rgba(var(--scrim-rgb), 0.88) 36px,
+    rgba(var(--scrim-rgb), 0.95)
+  );
+  pointer-events: none;
+}
+
+/* The gentle theme sets the form on a cream sheet instead. */
+:root[data-theme="gentle"] .panel {
+  padding: 16px 16px calc(18px + var(--safe-bottom));
+  margin: 0 -4px calc(-18px - var(--safe-bottom));
+  border-radius: 28px 28px 0 0;
+  background: var(--panel);
+  box-shadow: 0 -6px 30px rgba(60, 40, 90, 0.28);
+  color: #4a2a26;
+}
+
+:root[data-theme="gentle"] .panel::before {
+  display: none;
+}
+
+.panel .note {
+  margin-top: 0;
 }
 
 .field-label {
   display: block;
-  margin: 0 0 0.45cqh 0.4cqh;
-  font-size: 1.45cqh;
+  margin: 0 0 6px;
+  font-size: 13px;
   font-weight: 600;
-  color: #e4c48a;
+  letter-spacing: 0.3px;
+  color: var(--label);
 }
 
 input[type="text"] {
   width: 100%;
-  height: 5.6cqh;
-  min-height: 44px;
-  border: 1.5px solid rgba(240, 200, 120, 0.55);
-  border-radius: 1.5cqh;
-  padding: 0 1.6cqh;
-  background: rgba(12, 8, 8, 0.62);
-  color: #fff6e4;
-  font: 600 max(16px, 2.05cqh) "Be Vietnam Pro", sans-serif;
-  outline: none;
+  height: 48px;
+  padding: 0 16px;
+  border-radius: var(--input-radius);
+  border: 1.5px solid var(--input-border);
+  background: var(--input-bg);
+  color: var(--input-text);
+  font: 600 16px var(--font-body);
 }
 
 input[type="text"]::placeholder {
-  color: rgba(241, 220, 192, 0.55);
-  font-weight: 500;
+  color: var(--placeholder);
 }
 
 input[type="text"]:focus {
-  border-color: #f6d98a;
-  box-shadow: 0 0 0 3px rgba(246, 217, 138, 0.18);
+  border-color: var(--input-focus);
 }
 
 .chips {
   display: flex;
-  gap: 1cqh;
+  gap: 10px;
 }
 
 .chip {
   flex: 1;
-  min-height: 44px;
-  height: 4.8cqh;
-  border-radius: 999px;
-  border: 1.5px solid rgba(246, 217, 138, 0.42);
-  background: rgba(18, 10, 12, 0.55);
-  color: #f6e6c8;
-  font: 600 max(13px, 1.55cqh) "Be Vietnam Pro", sans-serif;
-  padding: 0 0.6cqh;
+  min-height: 46px;
+  padding: 0 8px;
+  border-radius: var(--chip-radius);
+  border: 1.5px solid var(--chip-border);
+  background: var(--chip-bg);
+  color: var(--chip-text);
+  font: 600 14px var(--font-body);
 }
 
 .chip[aria-pressed="true"] {
-  background: linear-gradient(180deg, #f3d48a, #d39a3c);
-  color: var(--ink);
-  border-color: #ffe7a8;
+  border-color: var(--chip-on-border);
+  background: var(--chip-on-bg);
+  color: var(--chip-on-text);
+  font-weight: 700;
 }
 
 .btn {
-  min-height: 48px;
-  height: 6.6cqh;
-  border: 0;
-  border-radius: 999px;
-  font: 800 max(18px, 2.5cqh) "Be Vietnam Pro", sans-serif;
-  color: var(--ink);
-  background: linear-gradient(180deg, #ffe9a8 0%, #f2bf55 38%, #c8882a 72%, #f0c25e 100%);
-  box-shadow:
-    0 10px 28px rgba(255, 140, 40, 0.38),
-    inset 0 2px 3px rgba(255, 255, 255, 0.7),
-    inset 0 -4px 8px rgba(120, 60, 10, 0.45);
+  min-height: 56px;
+  padding: 0 24px;
+  border: 2px solid var(--btn-border);
+  border-radius: var(--btn-radius);
+  background: var(--btn-bg);
+  color: var(--btn-text);
+  font-family: var(--font-display);
+  font-weight: var(--btn-weight);
+  font-size: 19px;
+  text-transform: var(--btn-case);
+  letter-spacing: 0.5px;
+  box-shadow: var(--btn-shadow);
+  text-shadow: none;
+}
+
+.btn:hover:not([disabled]) {
+  background: var(--btn-bg-hover);
+}
+
+/* Second primary action: same weight as the main button, in the theme's companion colour. */
+.btn.alt {
+  background: var(--btn2-bg);
+  color: var(--btn2-text);
+  border-color: var(--btn2-border);
+}
+
+.btn.alt:hover:not([disabled]) {
+  background: var(--btn2-bg-hover);
 }
 
 .btn:active,
 .chip:active,
-.ghost:active {
+.ghost:active,
+.sound:active {
   transform: translateY(1px);
 }
 
 .note {
-  margin: 1cqh 0 0;
+  margin: 12px 0 0;
   text-align: center;
-  font-size: 1.35cqh;
-  line-height: 1.35;
-  color: rgba(232, 210, 176, 0.82);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--note);
+  text-shadow: 0 1px 6px var(--note-glow);
 }
 
-.fine {
-  margin: 0.35cqh 0 0;
-  text-align: center;
-  font-size: 1.2cqh;
-  color: rgba(216, 192, 160, 0.7);
+:root[data-theme="gentle"] .panel .note {
+  color: #7a4a40;
+  text-shadow: none;
 }
 
+/* ---------- burn ---------- */
 .pray-wrap {
   text-align: center;
-  padding-top: 1cqh;
 }
 
 .shop-kicker {
   margin: 0;
-  font-size: 1.7cqh;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.16em;
-  color: #ffd98a;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
+  letter-spacing: 3px;
+  color: var(--accent);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
 }
 
 .pray {
-  margin: 0.8cqh 0 0;
-  font-family: "Lora", serif;
-  font-weight: 700;
-  font-size: 4.15cqh;
-  line-height: 1.22;
-  color: #fff1c9;
+  margin: 10px 0 0;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-size: clamp(28px, 8vw, 36px);
+  line-height: 1.2;
+  color: var(--text);
   text-shadow:
-    0 0 16px rgba(255, 170, 60, 0.85),
-    0 0 36px rgba(255, 110, 20, 0.45),
-    0 4px 16px rgba(0, 0, 0, 0.85);
+    0 0 18px rgba(255, 150, 50, 0.55),
+    0 0 12px rgba(0, 0, 0, 0.9);
 }
 
 .situation-line {
-  margin: 0.7cqh 0 0;
-  font-size: 1.55cqh;
-  color: #f0d7b0;
-}
-
-.bless {
-  text-align: center;
-  padding: 1.1cqh 1.2cqh 1.3cqh;
-  border-radius: 1.6cqh;
-  background: linear-gradient(180deg, rgba(255, 246, 220, 0.88), rgba(255, 236, 196, 0.72));
-  box-shadow: 0 8px 24px rgba(90, 40, 8, 0.12);
-}
-
-#stage.is-bright .bless h1,
-#stage.is-bright .bless .wish,
-#stage.is-bright .shop-kicker {
-  color: #7a220c;
-  text-shadow: 0 1px 0 rgba(255, 248, 230, 0.8);
-}
-
-#stage.is-bright .bless .wish span,
-#stage.is-bright .note,
-#stage.is-bright .again {
-  color: #6a3414;
-  text-shadow: none;
-}
-
-#stage.is-bright .ghost {
-  background: rgba(255, 246, 220, 0.82);
-  color: #7a220c;
-  border-color: rgba(122, 34, 12, 0.45);
-}
-
-.bless h1 {
-  margin: 0.8cqh 0 0;
-  font-family: "Lora", serif;
-  font-weight: 700;
-  font-size: 6.4cqh;
-  line-height: 1;
-  color: #ffe39a;
-  text-shadow:
-    0 0 22px rgba(255, 180, 60, 0.7),
-    0 4px 16px rgba(0, 0, 0, 0.8);
-}
-
-.bless .wish {
-  margin: 1cqh 1cqw 0;
-  font-size: 2.15cqh;
-  font-weight: 700;
-  line-height: 1.35;
-  color: #fff4dc;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
-}
-
-.bless .wish span {
-  display: block;
-  margin-top: 0.25cqh;
+  margin: 10px 0 0;
+  font-size: 14px;
   font-weight: 600;
-  color: #f3d9b0;
+  color: var(--muted);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
+}
+
+/* ---------- result ---------- */
+/* No panel or card: the name, the blessing and one small line sit straight on the scene. The name
+   is sized from its measured width (see fitShopName in main.js) and sets --nm for the rest. */
+.bless {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: max(calc(var(--safe-top) + 64px), 9%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0 14px;
+  text-align: center;
+  pointer-events: none;
+  --nm: 40px;
+  animation: bless-in 1s ease both;
+}
+
+@keyframes bless-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+
+.bless .name {
+  font-size: var(--nm);
+  line-height: 1.1;
+  margin-bottom: 6px;
+}
+
+.bless .name.one {
+  white-space: nowrap;
+}
+
+.bless .line {
+  font-size: max(13px, calc(var(--nm) * 0.52));
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+  text-transform: var(--res-line-case);
+}
+
+
+.bless .small {
+  margin-top: 6px;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: clamp(13px, calc(var(--nm) * 0.34), 20px);
 }
 
 .actions {
   display: flex;
   flex-direction: column;
-  gap: 1cqh;
+  gap: 10px;
 }
 
 .share {
-  display: flex;
-  gap: 1.1cqh;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
 }
 
 .share .btn,
 .share .ghost {
-  flex: 1;
-  height: 6.1cqh;
-  font-size: max(15px, 1.9cqh);
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 52px;
+  box-sizing: border-box;
+}
+
+/* One typeface for the whole row, in title case rather than the theme's uppercase buttons. */
+.share .btn,
+.share .ghost {
+  font: 700 16px var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Three buttons on Android (save video, save image, share): tighter so each label stays on one line. */
+.share:has(#share-image) > * {
+  padding: 0 8px;
+  font-size: 15px;
+  white-space: nowrap;
 }
 
 .ghost {
-  min-height: 48px;
-  border-radius: 999px;
-  border: 1.5px solid rgba(246, 217, 138, 0.8);
-  background: rgba(16, 10, 10, 0.55);
-  color: #f6d98a;
-  font: 700 max(15px, 1.9cqh) "Be Vietnam Pro", sans-serif;
+  min-height: 52px;
+  border-radius: var(--btn-radius);
+  border: 1.5px solid var(--ghost-border);
+  background: var(--ghost-bg);
+  color: var(--ghost-text);
+  font: 700 15px var(--font-body);
+}
+
+.links {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
 }
 
 .again {
-  min-height: 40px;
+  min-height: 44px;
+  padding: 0 14px;
   border: 0;
   background: transparent;
-  color: #f0d7b0;
-  font: 600 max(14px, 1.7cqh) "Be Vietnam Pro", sans-serif;
+  color: var(--accent);
+  font: 600 14px var(--font-body);
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: 4px;
+  text-shadow:
+    0 0 3px var(--res-outline),
+    0 0 8px var(--res-outline);
 }
 
 #toast {
   position: absolute;
-  left: 8cqw;
-  right: 8cqw;
-  bottom: 12cqh;
-  padding: 1.1cqh 1.4cqh;
-  border-radius: 1.2cqh;
-  background: rgba(18, 10, 8, 0.9);
-  border: 1px solid rgba(246, 217, 138, 0.4);
-  color: #fff4dc;
+  z-index: 3;
+  left: var(--page-pad);
+  right: var(--page-pad);
+  bottom: calc(var(--safe-bottom) + 132px);
+  padding: 12px 14px;
+  border-radius: var(--input-radius);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--text);
   text-align: center;
-  font-size: 1.55cqh;
+  font-size: 14px;
+  font-weight: 600;
   opacity: 0;
   transform: translateY(8px);
   transition: opacity 0.2s ease, transform 0.2s ease;
   pointer-events: none;
+}
+
+:root[data-theme="gentle"] #toast {
+  color: #4a2a26;
+}
+
+/* On the intro the cards sit at the bottom: the message goes just above them. */
+#stage[data-step="intro"] #toast {
+  bottom: calc(var(--safe-bottom) + 290px);
 }
 
 #toast.show {
@@ -409,7 +1222,47 @@ input[type="text"]:focus {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #toast {
+  #toast,
+  .loading-fill,
+  .theme-frame {
     transition: none;
+  }
+
+  .hero .lay,
+  .bless {
+    animation: none;
+  }
+}
+
+/* Intro: a still image of the chosen theme stands in for the 3D scene, which is built on start. */
+#stage[data-step="intro"] #scene {
+  visibility: hidden;
+}
+#stage[data-step="intro"] #backdrop {
+  background-size: cover;
+  background-position: center;
+}
+[data-theme="lacquer"] #stage[data-step="intro"] #backdrop {
+  background-image: url("/themes/lacquer-portrait.jpg");
+}
+@media (orientation: landscape) {
+  [data-theme="lacquer"] #stage[data-step="intro"] #backdrop {
+    background-image: url("/themes/lacquer-landscape.jpg");
+  }
+}
+[data-theme="courtyard"] #stage[data-step="intro"] #backdrop {
+  background-image: url("/themes/courtyard-portrait.jpg");
+}
+@media (orientation: landscape) {
+  [data-theme="courtyard"] #stage[data-step="intro"] #backdrop {
+    background-image: url("/themes/courtyard-landscape.jpg");
+  }
+}
+[data-theme="gentle"] #stage[data-step="intro"] #backdrop {
+  background-image: url("/themes/gentle-portrait.jpg");
+}
+@media (orientation: landscape) {
+  [data-theme="gentle"] #stage[data-step="intro"] #backdrop {
+    background-image: url("/themes/gentle-landscape.jpg");
   }
 }
