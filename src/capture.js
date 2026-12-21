@@ -17,32 +17,58 @@ function pickMimeType(withAudio = false) {
   return types.find((type) => MediaRecorder.isTypeSupported(type)) || "";
 }
 
-// Blessing text sits straight on the golden scene: a cream fill, a dark lacquer-red outline and
-// a dark halo keep it legible over both the brightest gold and the night shadows.
-const OUTLINE = "#4a1205";
-const HALO = "rgba(30, 6, 0, 0.85)";
+// The result text, shared with the on-screen result.
+export const RESULT_LINES = ["Vía dữ đã đi", "Tài lộc đầy nhà"];
+export const RESULT_SMALL = "Buôn may bán đắt, tiền vào như nước";
+// Up to this many characters the shop name stays on one line, sized to fit; longer names wrap.
+export const NAME_ONE_LINE_MAX = 24;
 
-function drawOutlined(c, text, x, y, { fill, strokeWidth, blur = 16 }) {
+// The saved picture is styled by the same custom properties as the page (see styles.css), so it
+// follows the active theme.
+function readSkin() {
+  const style = getComputedStyle(document.documentElement);
+  const read = (name) => style.getPropertyValue(name).trim();
+  return {
+    id: document.documentElement.dataset.theme || "",
+    display: read("--font-display"),
+    body: read("--font-body"),
+    displayWeight: read("--display-weight") || "700",
+    scrim: read("--scrim-rgb"),
+    text: read("--text"),
+    muted: read("--muted"),
+    accent: read("--accent"),
+        outline: read("--res-outline"),
+    glow: read("--res-glow"),
+    glowSoft: read("--res-glow-soft"),
+    stops: [read("--res-g0"), read("--res-g1"), read("--res-g2")],
+    line: read("--res-line"),
+    small: read("--res-small"),
+    lineUpper: read("--res-line-case") === "uppercase",
+    bg: read("--bg"),
+  };
+}
+
+// One thin outline under the fill and a soft glow around it: no offset, so letters never double.
+function drawOutlined(c, skin, text, x, y, { fill, size, em = 0.09, blur }) {
   c.lineJoin = "round";
   c.miterLimit = 2;
-  c.strokeStyle = OUTLINE;
-  c.lineWidth = strokeWidth;
-  c.shadowColor = HALO;
-  c.shadowBlur = blur;
-  c.shadowOffsetY = 2;
+  c.strokeStyle = skin.outline;
+  c.lineWidth = size * em;
+  c.shadowColor = skin.glow;
+  c.shadowBlur = blur ?? size * 0.3;
+  c.shadowOffsetX = 0;
+  c.shadowOffsetY = 0;
   c.strokeText(text, x, y);
   c.shadowColor = "transparent";
   c.shadowBlur = 0;
-  c.shadowOffsetY = 0;
   c.fillStyle = fill;
   c.fillText(text, x, y);
 }
 
-function drawWrapped(ctx, text, x, y, maxWidth, lineHeight, draw = (line, lx, ly) => ctx.fillText(line, lx, ly)) {
-  const words = text.split(" ");
+function wrapLines(ctx, text, maxWidth) {
   const lines = [];
   let current = "";
-  words.forEach((word) => {
+  text.split(" ").forEach((word) => {
     const next = current ? `${current} ${word}` : word;
     if (ctx.measureText(next).width <= maxWidth) current = next;
     else {
@@ -51,8 +77,33 @@ function drawWrapped(ctx, text, x, y, maxWidth, lineHeight, draw = (line, lx, ly
     }
   });
   if (current) lines.push(current);
+  return lines;
+}
+
+function drawWrapped(ctx, text, x, y, maxWidth, lineHeight, draw = (line, lx, ly) => ctx.fillText(line, lx, ly)) {
+  const lines = wrapLines(ctx, text, maxWidth);
   lines.forEach((line, index) => draw(line, x, y + index * lineHeight));
   return lines.length;
+}
+
+// Size and lines for the shop name: one line sized to the width up to NAME_ONE_LINE_MAX
+// characters, otherwise the largest size that wraps into two lines. Leaves ctx.font set.
+export function fitName(ctx, text, { family, weight, maxWidth, maxSize = 124, minSize = 36 }) {
+  const font = (size) => `${weight} ${size}px ${family}`;
+  if (Array.from(text).length <= NAME_ONE_LINE_MAX) {
+    ctx.font = font(100);
+    const size = Math.max(minSize, Math.min(maxSize, Math.floor((100 * maxWidth) / ctx.measureText(text).width)));
+    ctx.font = font(size);
+    return { size, lines: [text] };
+  }
+  let size = Math.min(maxSize, 88);
+  for (; size > minSize; size -= 4) {
+    ctx.font = font(size);
+    const lines = wrapLines(ctx, text, maxWidth);
+    if (lines.length <= 2) return { size, lines };
+  }
+  ctx.font = font(minSize);
+  return { size: minSize, lines: wrapLines(ctx, text, maxWidth).slice(0, 3) };
 }
 
 // getAudioStream: returns the live MediaStream of the app's sound mix, or null.
@@ -67,13 +118,6 @@ export function createCapture({ sceneCanvas, recorderCanvas, getAudioStream = ()
   let overlay = { phase: "start", shopName: "Khang Nguyên Store", situation: "" };
   let stopWaiters = [];
 
-  // Same palette as the page.
-  const NIGHT = "#05070f";
-  const PARCHMENT = "#fbf1dc";
-  const MUTED = "#d8cdb6";
-  const GOLD = "#e8c88a";
-  const CREAM = "#fff6e0";
-  const PALE_GOLD = "#ffe3a3";
   const PAINT_INTERVAL_MS = 1000 / 30 - 4; // the stream captures at 30 fps
 
   // Scrims and blurred text only change with the overlay, so they are drawn once into a layer
@@ -82,20 +126,21 @@ export function createCapture({ sceneCanvas, recorderCanvas, getAudioStream = ()
   const layerCtx = layer.getContext("2d");
   let layerKey = "";
   let lastPaint = 0;
+  let skin = readSkin();
 
   function drawLayer(c, width, height) {
     c.clearRect(0, 0, width, height);
-    // The blessing is set straight on the gold, so only the burn gets the top night scrim.
+    // The blessing is set straight on the scene, so only the burn gets the top scrim.
     if (overlay.phase !== "result") {
       const top = c.createLinearGradient(0, 0, 0, height * 0.32);
-      top.addColorStop(0, "rgba(5, 7, 15, 0.82)");
-      top.addColorStop(1, "rgba(5, 7, 15, 0)");
+      top.addColorStop(0, `rgba(${skin.scrim}, 0.82)`);
+      top.addColorStop(1, `rgba(${skin.scrim}, 0)`);
       c.fillStyle = top;
       c.fillRect(0, 0, width, height * 0.32);
     }
     const bottom = c.createLinearGradient(0, height - 140, 0, height);
-    bottom.addColorStop(0, "rgba(5, 7, 15, 0)");
-    bottom.addColorStop(1, "rgba(5, 7, 15, 0.8)");
+    bottom.addColorStop(0, `rgba(${skin.scrim}, 0)`);
+    bottom.addColorStop(1, `rgba(${skin.scrim}, 0.8)`);
     c.fillStyle = bottom;
     c.fillRect(0, height - 140, width, 140);
 
@@ -105,13 +150,13 @@ export function createCapture({ sceneCanvas, recorderCanvas, getAudioStream = ()
     c.shadowBlur = 14;
 
     if (overlay.phase === "burn") {
-      c.fillStyle = GOLD;
-      c.font = '600 24px "Be Vietnam Pro", sans-serif';
+      c.fillStyle = skin.accent;
+      c.font = `700 24px ${skin.body}`;
       c.letterSpacing = "6px";
       c.fillText(overlay.shopName.toLocaleUpperCase("vi-VN"), width / 2, 140);
       c.letterSpacing = "0px";
-      c.fillStyle = PARCHMENT;
-      c.font = '600 60px "Lora", serif';
+      c.fillStyle = skin.text;
+      c.font = `${skin.displayWeight} 60px ${skin.display}`;
       c.shadowColor = "rgba(255, 150, 50, 0.6)";
       c.shadowBlur = 24;
       c.fillText("Vía lành thì ở,", width / 2, 222);
@@ -119,32 +164,47 @@ export function createCapture({ sceneCanvas, recorderCanvas, getAudioStream = ()
       if (overlay.situation) {
         c.shadowColor = "rgba(0, 0, 0, 0.9)";
         c.shadowBlur = 12;
-        c.fillStyle = MUTED;
-        c.font = '600 28px "Be Vietnam Pro", sans-serif';
+        c.fillStyle = skin.muted;
+        c.font = `600 28px ${skin.body}`;
         drawWrapped(c, overlay.situation, width / 2, 362, width - 140, 36);
       }
     }
 
     if (overlay.phase === "result") {
-      c.font = '700 26px "Be Vietnam Pro", sans-serif';
-      c.letterSpacing = "6px";
-      drawOutlined(c, overlay.shopName.toLocaleUpperCase("vi-VN"), width / 2, 140, { fill: PALE_GOLD, strokeWidth: 6, blur: 12 });
-      c.letterSpacing = "0px";
-      c.font = '700 112px "Lora", serif';
-      drawOutlined(c, "Lộc tới!", width / 2, 240, { fill: CREAM, strokeWidth: 12, blur: 28 });
-      c.font = '700 34px "Be Vietnam Pro", sans-serif';
-      const wish = (line, x, y) => drawOutlined(c, line, x, y, { fill: CREAM, strokeWidth: 7, blur: 14 });
-      const lines = drawWrapped(c, `Chúc ${overlay.shopName}`, width / 2, 338, width - 140, 44, wish);
-      c.font = '600 30px "Be Vietnam Pro", sans-serif';
-      drawWrapped(c, "buôn may bán đắt, tiền vào như nước", width / 2, 338 + lines * 44 + 8, width - 140, 40, (line, x, y) =>
-        drawOutlined(c, line, x, y, { fill: PALE_GOLD, strokeWidth: 6, blur: 12 }),
-      );
+      const room = width - 80;
+      const name = fitName(c, overlay.shopName, { family: skin.display, weight: skin.displayWeight, maxWidth: room });
+      const nameLine = name.size * 1.1;
+      const [g0, g1, g2] = skin.stops;
+      let y = 150 + name.size / 2;
+      name.lines.forEach((text, index) => {
+        const cy = y + index * nameLine;
+        const gradient = c.createLinearGradient(0, cy - name.size * 0.6, 0, cy + name.size * 0.6);
+        gradient.addColorStop(0.14, g0);
+        gradient.addColorStop(0.52, g1);
+        gradient.addColorStop(0.88, g2);
+        drawOutlined(c, skin, text, width / 2, cy, { fill: gradient, size: name.size });
+      });
+      y += (name.lines.length - 1) * nameLine + name.size * 0.62;
+
+      const lineSize = Math.max(28, Math.round(name.size * 0.52));
+      c.font = `${skin.displayWeight} ${lineSize}px ${skin.display}`;
+      RESULT_LINES.forEach((line) => {
+        y += lineSize * 0.62;
+        const text = skin.lineUpper ? line.toLocaleUpperCase("vi-VN") : line;
+        drawOutlined(c, skin, text, width / 2, y, { fill: skin.line, size: lineSize, em: 0.16, blur: lineSize * 0.4 });
+        y += lineSize * 0.62;
+      });
+
+      const smallSize = Math.round(Math.min(32, Math.max(24, name.size * 0.3)));
+      c.font = `700 ${smallSize}px ${skin.body}`;
+      y += smallSize * 0.9;
+      drawOutlined(c, skin, RESULT_SMALL, width / 2, y, { fill: skin.small, size: smallSize, em: 0.16, blur: smallSize * 0.5 });
     }
 
     c.shadowColor = "rgba(0, 0, 0, 0.85)";
     c.shadowBlur = 10;
-    c.fillStyle = "#cfc4ad";
-    c.font = '500 20px "Be Vietnam Pro", sans-serif';
+    c.fillStyle = skin.muted;
+    c.font = `500 20px ${skin.body}`;
     c.fillText(DISCLAIMER, width / 2, height - 48);
     c.shadowBlur = 0;
   }
@@ -163,14 +223,16 @@ export function createCapture({ sceneCanvas, recorderCanvas, getAudioStream = ()
   function paint() {
     const width = recorderCanvas.width;
     const height = recorderCanvas.height;
-    const key = `${width}x${height}|${overlay.phase}|${overlay.shopName}|${overlay.situation}`;
+    const theme = document.documentElement.dataset.theme || "";
+    const key = `${width}x${height}|${theme}|${overlay.phase}|${overlay.shopName}|${overlay.situation}`;
     if (key !== layerKey) {
+      skin = readSkin();
       layer.width = width;
       layer.height = height;
       drawLayer(layerCtx, width, height);
       layerKey = key;
     }
-    ctx.fillStyle = NIGHT;
+    ctx.fillStyle = skin.bg;
     ctx.fillRect(0, 0, width, height);
     drawScene(width, height);
     ctx.drawImage(layer, 0, 0);

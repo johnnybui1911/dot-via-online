@@ -69,6 +69,16 @@ test("fitLines wraps at spaces before shrinking below what two lines allow", () 
   result.lines.forEach((line) => assert.ok(ctx.measureText(line).width <= FIT.maxWidth));
 });
 
+test("fitLines never leaves the first line with fewer words than the second", () => {
+  // "Khang" / "Nguyên Store" would fit at size 40 only if the first line could be the short one.
+  const result = fitLines(fakeContext(), "Khang Nguyên Store", { ...FIT, maxWidth: 260 });
+  assert.deepEqual(result.lines, ["Khang Nguyên", "Store"]);
+  for (const text of ["Khang Nguyên Store", "Cửa hàng hoa Nắng Mai", "An Nhiên Shop Online"]) {
+    const { lines } = fitLines(fakeContext(), text, FIT);
+    if (lines.length === 2) assert.ok(lines[0].split(" ").length >= lines[1].split(" ").length, lines.join(" | "));
+  }
+});
+
 test("fitLines breaks a single word that is wider than a line", () => {
   const result = fitLines(fakeContext(), "x".repeat(30), FIT);
   assert.equal(result.lines.join(""), "x".repeat(30));

@@ -12,14 +12,14 @@ const MIN_DISTANCE = 1.2;
 
 // Camera placement that shows the paper straight on, filling the free band of the screen.
 // anchor: paper centre (world), size: { width, height } of the sheet (world units),
-// fov in degrees (vertical), region: { top, bottom } of the free band as fractions of the
+// fov in degrees (vertical), fill: share of the band the sheet covers (default PAPER_FILL), region: { top, bottom } of the free band as fractions of the
 // screen height measured from the top. The camera looks horizontally along -Z.
-export function paperCloseUp({ anchor, size, fov, aspect, region }) {
+export function paperCloseUp({ anchor, size, fov, aspect, region, fill = PAPER_FILL }) {
   const tanHalf = Math.tan(THREE.MathUtils.degToRad(fov) / 2);
   const top = Math.min(Math.max(region.top, 0), 0.9);
   const bottom = Math.min(Math.max(region.bottom, top + 0.1), 1);
   const span = bottom - top;
-  const byHeight = size.height / (PAPER_FILL * span * 2 * tanHalf);
+  const byHeight = size.height / (fill * span * 2 * tanHalf);
   const byWidth = size.width / (PAPER_MAX_WIDTH * 2 * tanHalf * aspect);
   const distance = Math.max(byHeight, byWidth, MIN_DISTANCE);
   // Normalised device y of the band centre: the paper sits this far above the look-at point.
@@ -55,7 +55,7 @@ export function createCameraRig(camera, domElement, { reduceMotion, onUserMove =
     onUserMove();
   });
 
-  function paperView(region) {
+  function paperView(region, fill) {
     paper.geometry.computeBoundingBox();
     const box = paper.geometry.boundingBox.getSize(new THREE.Vector3()).multiply(paper.scale);
     // The sheet keeps a fixed horizontal distance from the pivot on the camera's side.
@@ -66,13 +66,15 @@ export function createCameraRig(camera, domElement, { reduceMotion, onUserMove =
       fov: camera.fov,
       aspect: camera.aspect,
       region,
+      fill,
     });
   }
 
   // name: "wide" or "paper". options.region (paper only): free screen band, see paperCloseUp.
+  // options.fill (paper only): share of the band the sheet covers, to pull the camera back.
   // options.seconds: glide length; options.instant skips the glide.
-  function goTo(name, { region = { top: 0, bottom: 1 }, seconds = DEFAULT_GLIDE_SECONDS, instant = false } = {}) {
-    const view = name === "paper" ? paperView(region) : WIDE;
+  function goTo(name, { region = { top: 0, bottom: 1 }, fill, seconds = DEFAULT_GLIDE_SECONDS, instant = false } = {}) {
+    const view = name === "paper" ? paperView(region, fill) : WIDE;
     const endTarget = new THREE.Vector3().fromArray(view.target);
     const endPosition = new THREE.Vector3().fromArray(view.position);
     if (reduceMotion || instant) {
@@ -107,5 +109,5 @@ export function createCameraRig(camera, domElement, { reduceMotion, onUserMove =
     if (camera.position.y < MIN_HEIGHT) camera.position.y = MIN_HEIGHT;
   }
 
-  return { controls, goTo, update, isGliding: () => Boolean(tween) };
+  return { controls, goTo, update, dispose: () => controls.dispose(), isGliding: () => Boolean(tween) };
 }

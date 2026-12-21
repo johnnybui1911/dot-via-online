@@ -2,9 +2,12 @@ import * as THREE from "three";
 import { bakeNode } from "./assets.js";
 import { noiseGLSL, planeVertexGLSL } from "./util.js";
 
-// Matches the 0.95 x 1.48 Paper plane from props.glb so the drawing is not stretched.
-const PAPER_W = 768;
+// The Paper plane from props.glb is 0.95 x 1.48; the mesh is widened by PAPER_SCALE_X so the sheet
+// is larger and its text gets more room, and the drawing keeps the widened aspect (1.38 : 1.48).
+export const PAPER_SCALE_X = 1.45;
+const PAPER_W = 1112;
 const PAPER_H = 1196;
+const TEXT_MARGIN = 55; // each side, inside the double border
 const RED = "#a3201a";
 
 const DEFAULT_SHOP = "Khang Nguyên Store";
@@ -35,7 +38,21 @@ function wrapWords(ctx, text, maxWidth) {
   return lines;
 }
 
+// Two lines at spaces where the first line holds at least as many words as the second, so a name
+// reads "Khang Nguyên" / "Store" and never "Khang" / "Nguyên Store". The first line takes as much
+// as fits. Returns null when no such split fits.
+function frontHeavySplit(ctx, words, maxWidth) {
+  const fits = (value) => ctx.measureText(value).width <= maxWidth;
+  for (let k = words.length - 1; k >= Math.ceil(words.length / 2); k--) {
+    const first = words.slice(0, k).join(" ");
+    const second = words.slice(k).join(" ");
+    if (fits(first) && fits(second)) return [first, second];
+  }
+  return null;
+}
+
 // Largest font size (stepping down by 2 px) at which the text wraps into at most maxLines lines.
+// With two lines allowed, a multi-word text splits front-heavy (see frontHeavySplit) or shrinks.
 // At the minimum size any overflow is cut and marked with an ellipsis. Leaves ctx.font set.
 export function fitLines(ctx, text, { maxWidth, maxLines, start, min, family, weight }) {
   let size = start;
@@ -43,6 +60,13 @@ export function fitLines(ctx, text, { maxWidth, maxLines, start, min, family, we
   for (; size >= min; size -= 2) {
     ctx.font = `${weight} ${size}px ${family}`;
     lines = wrapWords(ctx, text, maxWidth);
+    if (lines.length <= 1) return { size, lines };
+    const words = text.split(/\s+/).filter(Boolean);
+    if (maxLines === 2 && words.length > 1) {
+      const split = frontHeavySplit(ctx, words, maxWidth);
+      if (split) return { size, lines: split };
+      continue;
+    }
     if (lines.length <= maxLines) return { size, lines };
   }
   size = min;
@@ -100,45 +124,46 @@ export function drawPaperCanvas(shopName, situation) {
   ctx.fillStyle = RED;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.font = '700 64px "Lora", serif';
+  ctx.font = '700 76px "Lora", serif';
   ctx.fillText("SỚ ĐỐT VÍA", PAPER_W / 2, 150);
-  rule(ctx, 210, 180);
+  rule(ctx, 215, 200);
 
-  const maxWidth = PAPER_W - 150;
+  const maxWidth = PAPER_W - 2 * (52 + TEXT_MARGIN);
   const name = fitLines(ctx, shopName || DEFAULT_SHOP, {
     maxWidth,
     maxLines: 2,
-    start: 78,
-    min: 40,
+    start: 92,
+    min: 44,
     family: '"Be Vietnam Pro", sans-serif',
     weight: 800,
   });
   ctx.fillStyle = "#7d160f";
-  const nameTop = name.lines.length > 1 ? 340 : 390;
+  const nameGap = name.size + 12;
+  const nameTop = 365 - ((name.lines.length - 1) * nameGap) / 2;
   name.lines.forEach((line, index) => {
-    ctx.fillText(line, PAPER_W / 2, nameTop + index * (name.size + 12));
+    ctx.fillText(line, PAPER_W / 2, nameTop + index * nameGap);
   });
 
-  const ruleY = name.lines.length > 1 ? 500 : 490;
-  rule(ctx, ruleY, 170);
+  const ruleY = 500;
+  rule(ctx, ruleY, 190);
 
   ctx.fillStyle = "#9a2218";
-  ctx.font = '600 54px "Lora", serif';
+  ctx.font = '600 62px "Lora", serif';
   ctx.fillText("Vía lành thì ở", PAPER_W / 2, ruleY + 110);
-  ctx.fillText("vía dữ thì đi", PAPER_W / 2, ruleY + 185);
+  ctx.fillText("vía dữ thì đi", PAPER_W / 2, ruleY + 190);
 
   if (situation) {
     ctx.fillStyle = "#7a3a1a";
     const day = fitLines(ctx, situation, {
       maxWidth,
       maxLines: 2,
-      start: 50,
-      min: 30,
+      start: 58,
+      min: 32,
       family: '"Be Vietnam Pro", sans-serif',
       weight: 600,
     });
     const lineHeight = day.size + 10;
-    const dayTop = ruleY + 290 - ((day.lines.length - 1) * lineHeight) / 2;
+    const dayTop = ruleY + 305 - ((day.lines.length - 1) * lineHeight) / 2;
     day.lines.forEach((line, index) => ctx.fillText(line, PAPER_W / 2, dayTop + index * lineHeight));
   }
 
@@ -217,6 +242,7 @@ export function createPaperMesh(node) {
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = "Paper";
+  mesh.scale.x = PAPER_SCALE_X;
   mesh.renderOrder = 4;
   return mesh;
 }

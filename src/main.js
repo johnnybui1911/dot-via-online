@@ -1,6 +1,7 @@
 import { createAudio } from "./audio.js";
-import { createCapture, shareOrDownload } from "./capture.js";
-import { createNightScene } from "./scene.js";
+import { createCapture, NAME_ONE_LINE_MAX, RESULT_LINES, RESULT_SMALL, shareOrDownload } from "./capture.js";
+import { DEFAULT_THEME, resolveTheme, themeFromSearch } from "./theme-ids.js";
+import { THEMES, themeById } from "./themes.js";
 import { cleanLine, escapeHtml } from "./util.js";
 
 const DEFAULT_SHOP = "Khang Nguyên Store";
@@ -15,27 +16,26 @@ const WIDE_AT = 0.5; // burn progress at which the camera starts easing back to 
 const WIDE_GLIDE_SECONDS = 2.8;
 const RESULT_RECORD_MS = 4200;
 const BAND_GAP_PX = 10;
+const THEME_STORAGE_KEY = "dotvia-theme";
+const NAME_MAX_PX = 96;
+const NAME_MIN_PX = 18;
+// Share of the free band the sheet fills at the form-to-burn close-up. The courtyard flame sits
+// right behind the sheet and washes the frame out when it is filled completely.
+const BURN_PAPER_FILL = { courtyard: 0.66 };
 
-const canvas = document.getElementById("scene");
+const stage = document.getElementById("stage");
+let canvas = document.getElementById("scene");
+const backdrop = document.getElementById("backdrop");
 const ui = document.getElementById("ui");
 const toastEl = document.getElementById("toast");
 const recorderCanvas = document.getElementById("recorder");
 const fallback = document.getElementById("fallback");
 const soundButton = document.getElementById("sound");
 
-// Fonts drawn into canvases (paper texture, capture overlay) must be loaded before drawing.
-const CANVAS_FONTS = [
-  '700 64px "Lora"',
-  '600 54px "Lora"',
-  '800 78px "Be Vietnam Pro"',
-  '700 34px "Be Vietnam Pro"',
-  '600 40px "Be Vietnam Pro"',
-  '500 20px "Be Vietnam Pro"',
-];
-
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const state = {
+  theme: DEFAULT_THEME,
   phase: "intro", // intro -> form -> burn -> result -> form ...
   shopName: DEFAULT_SHOP,
   situation: "", // one of SITUATIONS, or ""
@@ -48,7 +48,7 @@ const state = {
 };
 
 const audio = createAudio();
-let scene;
+let scene = null;
 let capture;
 let toastTimer = 0;
 let recordStopTimer = 0;
@@ -94,25 +94,245 @@ function freeBand(above, below) {
 // step change frames it one frame later, once the new screen has been laid out too.
 function framePaperNextFrame() {
   requestAnimationFrame(() => {
-    if (!state.cameraTouched) framePaper();
+    if (scene && !state.cameraTouched) framePaper();
   });
 }
 
 function framePaper({ instant = false } = {}) {
   const screen = ui.querySelector(".screen");
-  if (!screen) return;
+  if (!screen || !scene) return;
   const band = freeBand(soundButton, screen.querySelector("[data-band-below]"));
   const above = screen.querySelector("[data-band-above]");
   if (above) band.top = Math.max(band.top, freeBand(above, null).top);
-  scene.goToView("paper", { region: band, instant });
+  const fill = state.phase === "burn" ? BURN_PAPER_FILL[state.theme] : undefined;
+  scene.goToView("paper", { region: band, instant, fill });
+}
+
+// ---------- themes ----------
+function readStoredTheme() {
+  try {
+    return sessionStorage.getItem(THEME_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function storeTheme(id) {
+  try {
+    sessionStorage.setItem(THEME_STORAGE_KEY, id);
+  } catch {
+    // Private mode: the choice just is not remembered.
+  }
+}
+
+// ?theme= wins, then the choice made earlier in this session, then the default.
+function initialTheme() {
+  return themeFromSearch(window.location.search) ?? resolveTheme(readStoredTheme());
+}
+
+function newCanvas() {
+  const fresh = document.createElement("canvas");
+  fresh.id = "scene";
+  fresh.setAttribute("aria-hidden", "true");
+  fresh.style.visibility = "hidden"; // until its first frame; the backdrop shows meanwhile
+  return fresh;
+}
+
+// Keeps the last frame of the scene on screen while the next one loads.
+function freezeBackdrop() {
+  if (!scene) return;
+  try {
+    scene.render();
+    backdrop.style.backgroundImage = `url(${canvas.toDataURL("image/jpeg", 0.6)})`;
+  } catch (error) {
+    console.warn("Could not keep the last frame", error);
+  }
+}
+
+function releaseScene() {
+  const old = scene;
+  scene = null;
+  if (capture?.isRecording()) capture.stop();
+  try {
+    old?.dispose();
+  } catch (error) {
+    console.warn("Scene dispose failed", error);
+  }
+  if (old) releaseContext(old.renderer);
+}
+
+// Whatever the theme did, the old WebGL context must not outlive it: browsers cap the number of live
+// contexts, and a theme that restores its context on dispose would leave one on a discarded canvas.
+// The context is lost now, and lost again should the theme restore it.
+function releaseContext(renderer) {
+  try {
+    const gl = renderer.getContext();
+    const lose = () => {
+      if (!gl.isContextLost()) renderer.forceContextLoss();
+    };
+    renderer.domElement.addEventListener("webglcontextrestored", lose);
+    lose();
+  } catch (error) {
+    console.warn("Could not release the WebGL context", error);
+  }
+}
+
+// Creates a scene for `module` on a brand-new canvas that replaces the current one, so no WebGL
+// state outlives a theme.
+async function mountScene(module) {
+  const fresh = newCanvas();
+  canvas.replaceWith(fresh);
+  canvas = fresh;
+  // A canvas whose scene failed stays (hidden) until the next attempt replaces it.
+  scene = await module.createScene(fresh, {
+    onProgress: showProgress,
+    onUserCamera: () => {
+      state.cameraTouched = true;
+    },
+  });
+  capture = createCapture({ sceneCanvas: fresh, recorderCanvas, getAudioStream: () => audio.stream });
+  scene.setPhase("start");
+  scene.setPaper(state.shopName, dayText());
+  scene.resize();
+  scene.render();
+  fresh.style.visibility = "";
+  backdrop.style.backgroundImage = "";
+  state.cameraTouched = false;
+}
+
+function applySkin(id) {
+  state.theme = id;
+  document.documentElement.dataset.theme = id;
+  audio.setProfile(id);
+  storeTheme(id);
+}
+
+// Loads and shows theme `id`. Resolves true on success. On failure the previous theme is rebuilt
+// and shown again (when there was one), and the promise resolves false.
+async function applyTheme(id) {
+  const theme = themeById(id);
+  const previous = scene ? themeById(state.theme) : null;
+  let module;
+  try {
+    module = await theme.load();
+    if (typeof module.createScene !== "function") throw new Error(`Theme "${id}" has no createScene`);
+    // Fonts the canvas text of the theme draws with, loaded before anything is drawn.
+    await Promise.all(theme.canvasFonts.map((font) => document.fonts.load(font))).catch((error) => {
+      // Text still draws with the fallback face; the ritual must not block on a font.
+      console.warn("Font loading failed", error);
+    });
+  } catch (error) {
+    console.error(error);
+    return false;
+  }
+  freezeBackdrop();
+  releaseScene();
+  try {
+    await mountScene(module);
+  } catch (error) {
+    console.error(error);
+    if (previous) {
+      try {
+        await mountScene(await previous.load());
+      } catch (again) {
+        console.error(again);
+        throw again;
+      }
+    }
+    return false;
+  }
+  applySkin(id);
+  return true;
+}
+
+let wantedTheme = null;
+let switching = false;
+
+// Serialises theme changes: while one loads, later picks collapse into the latest one.
+async function requestTheme(id) {
+  wantedTheme = id;
+  if (switching) return;
+  switching = true;
+  setThemeLoading(true);
+  try {
+    while (wantedTheme !== state.theme) {
+      const target = wantedTheme;
+      showThemeStatus(`Đang tải mẫu ${themeById(target).label}…`);
+      showProgress(0);
+      let ok = false;
+      try {
+        ok = await applyTheme(target);
+      } catch {
+        showFatal();
+        return;
+      }
+      if (!ok) {
+        wantedTheme = state.theme;
+        showToast(`Chưa tải được mẫu ${themeById(target).label}. Bạn thử lại hoặc chọn mẫu khác.`);
+      }
+    }
+  } finally {
+    switching = false;
+    setThemeLoading(false);
+    syncPicker();
+  }
+}
+
+function setThemeLoading(on) {
+  const begin = document.getElementById("begin");
+  const bar = ui.querySelector(".theme-progress");
+  if (begin) begin.disabled = on;
+  if (bar) bar.hidden = !on;
+  if (!on) showThemeStatus("");
+}
+
+function showThemeStatus(text) {
+  const status = ui.querySelector(".theme-status");
+  if (status) status.textContent = text;
+}
+
+function syncPicker() {
+  const radio = ui.querySelector(`input[name="theme"][value="${state.theme}"]`);
+  if (radio) radio.checked = true;
+}
+
+function showFatal() {
+  ui.innerHTML = "";
+  fallback.hidden = false;
 }
 
 // ---------- screens ----------
+// The outline layer and the fill layer of display text; the parent (.lay) stacks them in one grid cell.
+function layers(text) {
+  const safe = escapeHtml(text);
+  return `<span class="st" aria-hidden="true">${safe}</span><span class="fl">${safe}</span>`;
+}
+
 function renderIntro() {
+  stage.dataset.step = "intro";
+  const cards = THEMES.map(
+    (theme) => `
+      <label class="theme-card">
+        <input class="sr-only" type="radio" name="theme" value="${theme.id}" aria-label="Mẫu ${escapeHtml(theme.label)}"${theme.id === state.theme ? " checked" : ""} />
+        <span class="theme-frame"><img src="${theme.preview}" alt="" width="480" height="480" draggable="false" /></span>
+        <span class="theme-name">${escapeHtml(theme.label)}</span>
+      </label>`,
+  ).join("");
   ui.innerHTML = `
     <section class="screen" data-screen="intro">
-      <h1 class="brand">Đốt vía online</h1>
+      <h1 class="hero">
+        <span class="lay">${layers("Đốt vía")}</span>
+        <span class="lay">${layers("online")}</span>
+      </h1>
       <div class="spacer"></div>
+      <fieldset class="picker">
+        <legend class="sr-only">Chọn mẫu cảnh</legend>
+        <div class="themes">${cards}</div>
+        <p class="theme-status" role="status"></p>
+        <div class="theme-progress" role="progressbar" aria-label="Đang tải mẫu cảnh" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+          <div class="loading-fill"></div>
+        </div>
+      </fieldset>
       <button class="btn btn-start" type="button" id="begin">BẮT ĐẦU</button>
     </section>
   `;
@@ -120,9 +340,13 @@ function renderIntro() {
     if (!audio.start()) syncSoundButton();
     enterForm();
   });
+  ui.querySelector(".themes").addEventListener("change", (event) => {
+    if (event.target.name === "theme") requestTheme(event.target.value);
+  });
 }
 
 function renderForm() {
+  stage.dataset.step = "play";
   const chips = SITUATIONS.map(
     (value) =>
       `<button class="chip" type="button" data-situation="${escapeHtml(value)}" aria-pressed="${state.situation === value}">${escapeHtml(value)}</button>`,
@@ -156,7 +380,7 @@ function renderForm() {
   shopInput.value = state.shopName === DEFAULT_SHOP ? "" : state.shopName;
   storyInput.value = state.story;
 
-  const preview = () => scene.setPaper(cleanShopName(shopInput.value), dayText());
+  const preview = () => scene?.setPaper(cleanShopName(shopInput.value), dayText());
   const syncChips = () =>
     chipButtons.forEach((chip) => chip.setAttribute("aria-pressed", String(chip.dataset.situation === state.situation)));
 
@@ -191,6 +415,7 @@ function renderForm() {
 }
 
 function renderBurn() {
+  stage.dataset.step = "play";
   const text = dayText();
   const line = text ? `<p class="situation-line">${escapeHtml(text)}</p>` : "";
   ui.innerHTML = `
@@ -207,12 +432,14 @@ function renderBurn() {
 }
 
 function renderResult() {
+  stage.dataset.step = "play";
+  const oneLine = Array.from(state.shopName).length <= NAME_ONE_LINE_MAX;
   ui.innerHTML = `
     <section class="screen" data-screen="result">
       <div class="bless">
-        <p class="shop-kicker">${escapeHtml(state.shopName.toLocaleUpperCase("vi-VN"))}</p>
-        <h1>Lộc tới!</h1>
-        <p class="wish">Chúc ${escapeHtml(state.shopName)}<span>buôn may bán đắt, tiền vào như nước</span></p>
+        <h1 class="lay name${oneLine ? " one" : ""}">${layers(state.shopName)}</h1>
+        ${RESULT_LINES.map((text) => `<p class="lay plain line">${layers(text)}</p>`).join("")}
+        <p class="lay plain small">${layers(RESULT_SMALL)}</p>
       </div>
       <div class="spacer"></div>
       <div class="actions">
@@ -220,7 +447,10 @@ function renderResult() {
           <button class="btn" type="button" id="save-video">Lưu video</button>
           <button class="ghost" type="button" id="save-image">Lưu ảnh</button>
         </div>
-        <button class="again" type="button" id="burn-again">Đốt lại lần nữa</button>
+        <div class="links">
+          <button class="again" type="button" id="burn-again">Đốt lại lần nữa</button>
+          <button class="again" type="button" id="change-theme">Đổi mẫu</button>
+        </div>
       </div>
       <p class="note">${DISCLAIMER}</p>
     </section>
@@ -229,11 +459,45 @@ function renderResult() {
   document.getElementById("save-video").addEventListener("click", saveVideo);
   document.getElementById("save-image").addEventListener("click", saveImage);
   document.getElementById("burn-again").addEventListener("click", enterForm);
+  document.getElementById("change-theme").addEventListener("click", enterIntro);
+  fitShopName();
+}
+
+// Sizes the shop name from its measured width so a name of up to NAME_ONE_LINE_MAX characters
+// stays on one line, however narrow the screen; the lines under it follow at about half its size.
+function fitShopName() {
+  const bless = ui.querySelector(".bless");
+  const fill = bless?.querySelector(".name .fl");
+  if (!fill) return;
+  const room = bless.clientWidth - 44;
+  const biggest = Math.min(NAME_MAX_PX, Math.max(NAME_MIN_PX, Math.round(bless.clientWidth * 0.12)));
+  const oneLine = bless.querySelector(".name").classList.contains("one");
+  let size = oneLine ? biggest : Math.round(biggest * 0.8);
+  bless.style.setProperty("--nm", `${size}px`);
+  if (oneLine && room > 0) {
+    const range = document.createRange();
+    range.selectNodeContents(fill);
+    const wide = range.getBoundingClientRect().width;
+    if (wide > room) size = Math.max(NAME_MIN_PX, Math.floor((size * room) / wide));
+  }
+  bless.style.setProperty("--nm", `${size}px`);
 }
 
 // ---------- steps ----------
 function overlay(phase) {
   return { phase, shopName: state.shopName, situation: dayText() };
+}
+
+function enterIntro() {
+  clearTimeout(recordStopTimer);
+  if (capture?.isRecording()) capture.stop();
+  state.phase = "intro";
+  state.cameraTouched = false;
+  scene.setPhase("start");
+  scene.setPaper(state.shopName, dayText());
+  scene.goToView("wide");
+  audio.setPhase("form");
+  renderIntro();
 }
 
 function enterForm() {
@@ -315,36 +579,43 @@ function showProgress(fraction) {
   bar.style.setProperty("--progress", `${percent}%`);
 }
 
+// Starts with the viewer's theme; if that cannot load, tries the others so the toy still opens.
+async function bootScene() {
+  const wanted = initialTheme();
+  document.documentElement.dataset.theme = wanted;
+  const order = [wanted, ...THEMES.map((theme) => theme.id).filter((id) => id !== wanted)];
+  for (const id of order) {
+    if (await applyTheme(id)) {
+      if (id !== wanted) showToast(`Chưa tải được mẫu ${themeById(wanted).label}, đang dùng mẫu ${themeById(id).label}.`);
+      return true;
+    }
+  }
+  return false;
+}
+
+// Probes for WebGL on a throwaway canvas and releases the context straight away.
+function webglAvailable() {
+  const probe = document.createElement("canvas");
+  const gl = probe.getContext("webgl2") || probe.getContext("webgl");
+  gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  return Boolean(gl);
+}
+
 async function boot() {
   try {
-    const probe = document.createElement("canvas");
-    if (!probe.getContext("webgl2") && !probe.getContext("webgl")) throw new Error("no-webgl");
-    const fonts = Promise.all(CANVAS_FONTS.map((font) => document.fonts.load(font))).catch((error) => {
-      // Text still draws with the fallback face; the ritual must not block on a font.
-      console.warn("Font loading failed", error);
-    });
-    [scene] = await Promise.all([
-      createNightScene(canvas, {
-        onProgress: showProgress,
-        onUserCamera: () => {
-          state.cameraTouched = true;
-        },
-      }),
-      fonts,
-    ]);
-    capture = createCapture({ sceneCanvas: canvas, recorderCanvas, getAudioStream: () => audio.stream });
-    scene.setPhase("start");
-    scene.setPaper(state.shopName, dayText());
+    if (!webglAvailable()) throw new Error("no-webgl");
+    if (!(await bootScene())) throw new Error("no-theme");
     renderIntro();
   } catch (error) {
-    ui.innerHTML = "";
-    fallback.hidden = false;
+    showFatal();
     console.error(error);
     return;
   }
 
   const onResize = () => {
+    if (!scene) return;
     scene.resize();
+    fitShopName();
     // Keep the sheet framed when the screen turns or the window changes, unless the viewer has
     // taken the camera.
     if ((state.phase === "form" || (state.phase === "burn" && !state.wideStarted)) && !state.cameraTouched) {
@@ -353,12 +624,18 @@ async function boot() {
   };
   window.addEventListener("resize", onResize);
   window.visualViewport?.addEventListener("resize", onResize);
+  // A late font changes the width of the name.
+  document.fonts?.addEventListener("loadingdone", fitShopName);
+  document.fonts?.ready.then(fitShopName).catch(() => {});
 
   const burnMs = reduceMotion ? REDUCED_BURN_MS : BURN_MS;
   let last = performance.now();
   function loop(now) {
-    const time = now / 1000;
+    requestAnimationFrame(loop);
     const dt = Math.min(0.08, (now - last) / 1000 || 1 / 60);
+    last = now;
+    if (!scene) return; // a theme change is in flight
+    const time = now / 1000;
     if (state.phase === "burn") {
       const progress = Math.min(BURN_END, (now - state.burnStartedAt) / burnMs);
       scene.setBurn(progress);
@@ -371,17 +648,18 @@ async function boot() {
     scene.update(time, dt);
     scene.render();
     capture.frame();
-    last = now;
-    requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
 
   window.__dotVia = {
     get tier() {
-      return scene.quality.tier;
+      return scene?.quality.tier;
     },
     get fps() {
-      return scene.quality.fps;
+      return scene?.quality.fps;
+    },
+    get theme() {
+      return state.theme;
     },
     getState: () => ({ ...state }),
     audio: {

@@ -114,3 +114,28 @@ test("muting toggles without needing a context to exist", async () => {
   audio.setMuted(false);
   assert.equal(audio.muted, false);
 });
+
+test("every theme profile plays the burn and result cues, and a profile switch does not retrigger them", async () => {
+  const { createAudio, SOUND_THEMES } = await load(FakeContext);
+  assert.deepEqual(SOUND_THEMES.sort(), ["courtyard", "gentle", "lacquer"]);
+  for (const theme of SOUND_THEMES) {
+    const audio = createAudio(theme);
+    audio.start();
+    audio.setPhase("burn");
+    audio.setPhase("result");
+    assert.equal(audio.debug.counts.bell, 1, theme);
+    audio.setProfile("gentle");
+    audio.setProfile("lacquer");
+    assert.equal(audio.debug.counts.bell, 1, `${theme}: switching profile rings no bell`);
+    audio.dispose();
+  }
+});
+
+test("an unknown profile falls back to the courtyard sound", async () => {
+  const { createAudio } = await load(FakeContext);
+  const audio = createAudio("nope");
+  audio.start();
+  audio.setPhase("result");
+  assert.equal(audio.debug.counts.bell, 1);
+  audio.dispose();
+});

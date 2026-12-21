@@ -16,7 +16,7 @@ const randomBetween = (a, b) => a + Math.random() * (b - a);
 const nextGap = (rate) => -Math.log(1 - Math.random()) / Math.max(rate, 1e-3);
 
 // Mixer levels, kept gentle for phone speakers; the limiter catches the rest.
-const LEVEL = {
+const NIGHT_LEVEL = {
   master: 0.85,
   wind: { night: 0.05, warm: 0.022, sway: 0.4 }, // sway: share of the level that breathes
   cricket: { night: 0.011, warm: 0.006 },
@@ -26,6 +26,30 @@ const LEVEL = {
   bell: 0.5,
   tinkle: 0.05,
 };
+
+// One sound profile per theme: mixer levels plus the voice of the result bell and of the shower.
+// The lacquer theme shares the courtyard's deep temple bell; the gentle theme rings a light bell
+// with a short music-box run, rains softer chimes and keeps the ambience low.
+const PROFILES = {
+  courtyard: { level: NIGHT_LEVEL, bell: "temple", tinkle: "coin" },
+  lacquer: { level: NIGHT_LEVEL, bell: "temple", tinkle: "coin" },
+  gentle: {
+    level: {
+      master: 0.85,
+      wind: { night: 0.026, warm: 0.012, sway: 0.4 },
+      cricket: { night: 0.005, warm: 0.003 },
+      roar: { burn: 0.055, result: 0.014 },
+      crackle: 0.07,
+      pad: 0.018,
+      bell: 0.5,
+      tinkle: 0.04,
+    },
+    bell: "chime",
+    tinkle: "chime",
+  },
+};
+
+export const SOUND_THEMES = Object.keys(PROFILES);
 
 function makeNoise(ctx, seconds, brown) {
   const length = Math.floor(ctx.sampleRate * seconds);
@@ -42,7 +66,9 @@ function makeNoise(ctx, seconds, brown) {
   return buffer;
 }
 
-export function createAudio() {
+export function createAudio(themeId = "courtyard") {
+  let profile = PROFILES[themeId] ?? PROFILES.courtyard;
+  let LEVEL = profile.level;
   let ctx = null;
   let available = Boolean(AudioCtor);
   let muted = !available;
@@ -252,9 +278,38 @@ export function createAudio() {
     voice(thump, nodes.fxBus, { at, peak: 0.25, attack: 0.01, decay: 0.45 });
   }
 
-  // Deep temple bell: inharmonic partials, lower ones ringing longest, two beating pairs.
   function bell(at) {
     counts.bell += 1;
+    if (profile.bell === "chime") chimeBell(at);
+    else templeBell(at);
+  }
+
+  // Light bell followed by a short music-box run, for the gentle theme.
+  function chimeBell(at) {
+    [
+      [1, 1, 3.4],
+      [2, 0.42, 2.4],
+      [3.01, 0.2, 1.5],
+      [4.17, 0.09, 0.9],
+    ].forEach(([ratio, gain, decay]) => {
+      const osc = ctx.createOscillator();
+      osc.frequency.value = 587.33 * ratio;
+      voice(osc, nodes.fxBus, { at, peak: gain * LEVEL.bell * 0.3, attack: 0.006, decay });
+    });
+    [880, 1108.7, 1318.5, 1760].forEach((frequency, i) => {
+      const start = at + 0.16 + i * 0.11;
+      const pan = (i - 1.5) * 0.3;
+      const note = ctx.createOscillator();
+      note.frequency.value = frequency;
+      voice(note, nodes.fxBus, { at: start, peak: 0.07, attack: 0.005, decay: 1.5, pan });
+      const sparkle = ctx.createOscillator();
+      sparkle.frequency.value = frequency * 2;
+      voice(sparkle, nodes.fxBus, { at: start, peak: 0.016, attack: 0.004, decay: 0.5, pan });
+    });
+  }
+
+  // Deep temple bell: inharmonic partials, lower ones ringing longest, two beating pairs.
+  function templeBell(at) {
     const base = 98;
     const partials = [
       [0.5, 0.22, 9],
@@ -279,9 +334,39 @@ export function createAudio() {
     voice(source, nodes.fxBus, { at, offset, through: filter("lowpass", 1800), peak: 0.12, attack: 0.002, decay: 0.07 });
   }
 
+  // Gentle shower: mostly soft chimes on a pentatonic scale, the odd light coin.
+  function chimeTinkle(at) {
+    const pan = randomBetween(-0.7, 0.7);
+    if (Math.random() < 0.35) {
+      const base = randomBetween(1900, 3000);
+      [
+        [1, 1, randomBetween(0.12, 0.25)],
+        [2.32, 0.4, 0.1],
+      ].forEach(([ratio, gain, decay]) => {
+        const osc = ctx.createOscillator();
+        osc.frequency.value = base * ratio;
+        voice(osc, nodes.fxBus, { at, peak: LEVEL.tinkle * 0.6 * gain, attack: 0.003, decay, pan });
+      });
+      return;
+    }
+    const note = [1046.5, 1174.7, 1318.5, 1568, 1760, 2093][Math.floor(Math.random() * 6)];
+    [
+      [1, 1, 1.4],
+      [2.76, 0.35, 0.5],
+    ].forEach(([ratio, gain, decay]) => {
+      const osc = ctx.createOscillator();
+      osc.frequency.value = note * ratio;
+      voice(osc, nodes.fxBus, { at, peak: LEVEL.tinkle * 0.8 * gain, attack: 0.004, decay, pan });
+    });
+  }
+
   // Coin or gold tinkle: a bright struck-metal triad of inharmonic partials.
   function tinkle(at) {
     counts.tinkle += 1;
+    if (profile.tinkle === "chime") {
+      chimeTinkle(at);
+      return;
+    }
     const base = randomBetween(1900, 3400);
     const peak = LEVEL.tinkle * randomBetween(0.35, 1);
     const pan = randomBetween(-0.7, 0.7);
@@ -345,7 +430,7 @@ export function createAudio() {
     param.setTargetAtTime(value, ctx.currentTime, timeConstant);
   }
 
-  function applyPhase(previous) {
+  function applyPhase(previous, { quiet = false } = {}) {
     if (!ctx) return;
     const now = ctx.currentTime;
     const warm = phase === "result";
@@ -354,12 +439,23 @@ export function createAudio() {
     const roar = phase === "burn" ? LEVEL.roar.burn : phase === "result" ? LEVEL.roar.result : 0;
     setLevel(nodes.roarGain.gain, roar, phase === "burn" ? 0.35 : 0.8);
     setLevel(nodes.padGain.gain, warm ? LEVEL.pad : 0, warm ? 1.2 : 0.4);
+    if (quiet) return;
     if (phase === "burn" && previous !== "burn") ignite(now + 0.02);
     if (warm && previous !== "result") {
       resultAt = now;
       counts.warm += 1;
       bell(now + 0.02);
     }
+  }
+
+  // Switches the sound character (the viewer picked another theme). Levels follow at once; a
+  // sound already ringing finishes in the old voice.
+  function setProfile(id) {
+    profile = PROFILES[id] ?? PROFILES.courtyard;
+    LEVEL = profile.level;
+    if (!ctx) return;
+    nodes.master.gain.value = LEVEL.master;
+    applyPhase(phase, { quiet: true });
   }
 
   function onVisibility() {
@@ -429,6 +525,7 @@ export function createAudio() {
     start,
     setMuted,
     setPhase,
+    setProfile,
     dispose,
     get available() {
       return available;

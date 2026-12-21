@@ -24,6 +24,10 @@ const FIRE_SCATTER = 0.1;
 const LAMP_SCATTER = 0.03;
 const SHOWER_TOWARD_CAMERA = 0.35; // share of the target-to-camera distance the rain centre moves
 const MAX_LAMPS = 32;
+const CLOSE_FLAME_NEAR = 4; // camera distance to the fire at which the close-up easing is fully on
+const CLOSE_FLAME_RANGE = 4; // and the extra distance over which it fades out
+const CLOSE_FLAME_EXPOSURE = 0.55;
+const CLOSE_FLAME_BLOOM = 0.4;
 
 function worldBox(node) {
   return new THREE.Box3().setFromObject(node);
@@ -83,15 +87,30 @@ function shapeGateGlow(shader) {
     );
 }
 
+function disposeMaterial(material) {
+  for (const value of Object.values(material)) if (value && value.isTexture) value.dispose();
+  for (const uniform of Object.values(material.uniforms ?? {})) if (uniform.value?.isTexture) uniform.value.dispose();
+  material.dispose();
+}
+
 // Builds the temple courtyard from the Blender GLBs and drives its three moods:
 // start (moonlit, empty), burn (fire floods the yard) and result (lamps on, fortune shower).
+// The canvas is used for this scene only: dispose() releases the WebGL context.
 export async function createNightScene(canvas, { onProgress, onUserCamera } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
-  const { courtyard, burner, props } = await loadAssets(onProgress);
+  let assets;
+  try {
+    assets = await loadAssets(onProgress);
+  } catch (error) {
+    renderer.dispose();
+    renderer.forceContextLoss();
+    throw error;
+  }
+  const { courtyard, burner, props } = assets;
 
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const rnd = createRandom(7);
@@ -291,7 +310,8 @@ export async function createNightScene(canvas, { onProgress, onUserCamera } = {}
   const quality = createQuality(forcedTier || pickInitialTier(renderer), applyTier);
 
   // ---------- ritual state ----------
-  const state = { phase: "start", burn: 0, fire: 0, glow: 0 };
+  const state = { phase: "start", burn: 0, fire: 0, glow: 0, sway: 0 };
+  let disposed = false;
 
   function setPaper(shopName, situation) {
     setPaperTexture(paper, shopName, situation);
@@ -317,6 +337,7 @@ export async function createNightScene(canvas, { onProgress, onUserCamera } = {}
   }
 
   function update(time, dt = 1 / 60) {
+    if (disposed) return;
     const t = time;
     const fireTarget = state.phase === "burn" ? 1 : state.phase === "result" ? 0.6 : 0;
     const glowTarget = state.phase === "result" ? 1 : 0;
@@ -334,8 +355,11 @@ export async function createNightScene(canvas, { onProgress, onUserCamera } = {}
       paperBaseY + Math.sin(t * 1.1) * 0.05 - state.burn * 0.25,
       fireOrigin.z + Math.cos(toCamera) * PAPER_IN_FRONT_OF_FIRE,
     );
-    paper.rotation.y = toCamera * 0.6 + Math.sin(t * 0.6) * 0.08;
-    paper.rotation.z = Math.sin(t * 0.8) * 0.05;
+    // The sheet faces the camera squarely and stands upright while the viewer reads and writes on
+    // it; it only sways once it is burning.
+    state.sway += ((state.phase === "burn" ? 1 : 0) - state.sway) * Math.min(1, dt * 3);
+    paper.rotation.y = toCamera + Math.sin(t * 0.6) * 0.08 * state.sway;
+    paper.rotation.z = Math.sin(t * 0.8) * 0.05 * state.sway;
     // Warm firelight on the sheet, kept under the bloom threshold so the writing stays legible.
     paper.material.uniforms.lit.value.setRGB(lerp(0.2, 1.0, f), lerp(0.24, 0.82, f), lerp(0.36, 0.6, f));
 
@@ -353,6 +377,11 @@ export async function createNightScene(canvas, { onProgress, onUserCamera } = {}
     // Without bloom the lamps cannot spill light, so the result state gets extra exposure instead.
     renderer.toneMappingExposure = lerp(1.1, tier.bloom ? 1.0 : 1.2, g);
     bloom.strength = lerp(0.4, 0.5, g);
+    // Close to a burning flame (the form-to-burn close-up) the fire would wash out the frame, so the
+    // exposure and bloom ease off with the camera's closeness to it.
+    const flameClose = f * (1 - smooth((camera.position.distanceTo(fireOrigin) - CLOSE_FLAME_NEAR) / CLOSE_FLAME_RANGE));
+    renderer.toneMappingExposure *= lerp(1, CLOSE_FLAME_EXPOSURE, flameClose);
+    bloom.strength *= lerp(1, CLOSE_FLAME_BLOOM, flameClose);
 
     lampMaterials.forEach((m) => (m.emissiveIntensity = lerp(0.02, 3.2, g)));
     redLampMaterials.forEach((m) => (m.emissiveIntensity = lerp(0.05, 3.4, g)));
@@ -391,6 +420,7 @@ export async function createNightScene(canvas, { onProgress, onUserCamera } = {}
   }
 
   function render() {
+    if (disposed) return;
     reflection.render(camera);
     if (tier.bloom) composer.render();
     else renderer.render(scene, camera);
@@ -425,9 +455,31 @@ export async function createNightScene(canvas, { onProgress, onUserCamera } = {}
     };
   }
 
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    rig.dispose();
+    composer.dispose();
+    reflection.dispose();
+    environments.night.dispose();
+    environments.gold.dispose();
+    scene.environment = null;
+    scene.traverse((obj) => {
+      obj.geometry?.dispose();
+      if (obj.material) [].concat(obj.material).forEach(disposeMaterial);
+    });
+    moonLight.shadow.map?.dispose();
+    fireLight.shadow.map?.dispose();
+    scene.clear();
+    if (import.meta.env.DEV) delete window.__dotViaDebug;
+    renderer.dispose();
+    renderer.forceContextLoss();
+  }
+
   return {
     renderer,
     camera,
+    dispose,
     resize,
     setPaper,
     setPhase,
@@ -440,3 +492,5 @@ export async function createNightScene(canvas, { onProgress, onUserCamera } = {}
     getMood: () => smooth(state.glow),
   };
 }
+
+export { createNightScene as createScene };
