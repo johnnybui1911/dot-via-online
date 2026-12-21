@@ -493,8 +493,8 @@ function renderResult() {
       <div class="spacer"></div>
       <div class="actions">
         <div class="share">
-          <button class="btn" type="button" id="save-video">Lưu video</button>
-          <button class="ghost" type="button" id="save-image">Lưu ảnh</button>
+          <button class="btn" type="button" id="save-image">Lưu ảnh</button>
+          <button class="btn alt" type="button" id="save-video">Lưu video</button>
           ${canShareFiles() && !savesViaShare() ? '<button class="ghost" type="button" id="share-image">Chia sẻ</button>' : ""}
         </div>
         <div class="links">

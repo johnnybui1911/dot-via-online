@@ -243,6 +243,10 @@
 
   --btn-bg: #e9a23b;
   --btn-bg-hover: #f6b653;
+  --btn2-bg: linear-gradient(#b23a22, #8e2716);
+  --btn2-bg-hover: linear-gradient(#c2452b, #9c2d1a);
+  --btn2-text: #fff0d6;
+  --btn2-border: #e9a23b;
   --btn-text: #1c0f04;
   --btn-border: transparent;
   --btn-radius: 4px;
@@ -308,6 +312,10 @@
 
   --btn-bg: linear-gradient(#c9341f, #a81f15);
   --btn-bg-hover: linear-gradient(#d8402a, #b92619);
+  --btn2-bg: linear-gradient(#f9dc86, #e2ac3a);
+  --btn2-bg-hover: linear-gradient(#fde59a, #ecb848);
+  --btn2-text: #4a1206;
+  --btn2-border: #fff3c4;
   --btn-text: #fff3d6;
   --btn-border: #f7d77a;
   --btn-radius: 3px;
@@ -373,6 +381,10 @@
 
   --btn-bg: linear-gradient(#c6423a, #b53a34);
   --btn-bg-hover: linear-gradient(#cf4c43, #bb3f39);
+  --btn2-bg: linear-gradient(#ffd27a, #f5b54a);
+  --btn2-bg-hover: linear-gradient(#ffdb92, #f8c063);
+  --btn2-text: #6a2a22;
+  --btn2-border: #fff6ea;
   --btn-text: #fff;
   --btn-border: #fff6ea;
   --btn-radius: 999px;
@@ -991,6 +1003,17 @@ input[type="text"]:focus {
 
 .btn:hover:not([disabled]) {
   background: var(--btn-bg-hover);
+}
+
+/* Second primary action: same weight as the main button, in the theme's companion colour. */
+.btn.alt {
+  background: var(--btn2-bg);
+  color: var(--btn2-text);
+  border-color: var(--btn2-border);
+}
+
+.btn.alt:hover:not([disabled]) {
+  background: var(--btn2-bg-hover);
 }
 
 .btn:active,
