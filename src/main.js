@@ -245,43 +245,46 @@ async function applyTheme(id) {
   return true;
 }
 
-let wantedTheme = null;
-let switching = false;
+let building = false;
 
-// Serialises theme changes: while one loads, later picks collapse into the latest one.
-async function requestTheme(id) {
-  wantedTheme = id;
-  if (switching) return;
-  switching = true;
+// Picking a theme on the intro only changes the skin and the still image behind it; the 3D scene
+// is built when the viewer starts, so browsing the themes stays light.
+function pickTheme(id) {
+  applySkin(id);
+  // Fetch the code of the chosen theme ahead of the start; a failure here surfaces at the start.
+  themeById(id).load().catch(() => {});
+}
+
+// Builds the 3D scene of the chosen theme, then opens the form. Stays on the intro on failure.
+async function startRitual() {
+  if (building) return;
+  building = true;
+  const theme = themeById(state.theme);
   setThemeLoading(true);
+  showThemeStatus(`Đang dựng cảnh ${theme.label}…`);
+  showProgress(0);
+  let ok = false;
   try {
-    while (wantedTheme !== state.theme) {
-      const target = wantedTheme;
-      showThemeStatus(`Đang tải mẫu ${themeById(target).label}…`);
-      showProgress(0);
-      let ok = false;
-      try {
-        ok = await applyTheme(target);
-      } catch {
-        showFatal();
-        return;
-      }
-      if (!ok) {
-        wantedTheme = state.theme;
-        showToast(`Chưa tải được mẫu ${themeById(target).label}. Bạn thử lại hoặc chọn mẫu khác.`);
-      }
-    }
+    ok = await applyTheme(theme.id);
+  } catch {
+    showFatal();
+    return;
   } finally {
-    switching = false;
-    setThemeLoading(false);
-    syncPicker();
+    building = false;
   }
+  if (!ok) {
+    setThemeLoading(false);
+    showToast(`Chưa tải được mẫu ${theme.label}. Bạn thử lại hoặc chọn mẫu khác.`);
+    return;
+  }
+  enterForm();
 }
 
 function setThemeLoading(on) {
   const begin = document.getElementById("begin");
   const bar = ui.querySelector(".theme-progress");
   if (begin) begin.disabled = on;
+  for (const radio of ui.querySelectorAll('input[name="theme"]')) radio.disabled = on;
   if (bar) bar.hidden = !on;
   if (!on) showThemeStatus("");
 }
@@ -289,11 +292,6 @@ function setThemeLoading(on) {
 function showThemeStatus(text) {
   const status = ui.querySelector(".theme-status");
   if (status) status.textContent = text;
-}
-
-function syncPicker() {
-  const radio = ui.querySelector(`input[name="theme"][value="${state.theme}"]`);
-  if (radio) radio.checked = true;
 }
 
 function showFatal() {
@@ -338,10 +336,10 @@ function renderIntro() {
   `;
   document.getElementById("begin").addEventListener("click", () => {
     if (!audio.start()) syncSoundButton();
-    enterForm();
+    startRitual();
   });
   ui.querySelector(".themes").addEventListener("change", (event) => {
-    if (event.target.name === "theme") requestTheme(event.target.value);
+    if (event.target.name === "theme") pickTheme(event.target.value);
   });
 }
 
@@ -493,9 +491,8 @@ function enterIntro() {
   if (capture?.isRecording()) capture.stop();
   state.phase = "intro";
   state.cameraTouched = false;
-  scene.setPhase("start");
-  scene.setPaper(state.shopName, dayText());
-  scene.goToView("wide");
+  // The intro shows a still image, so the 3D scene is freed until the next start.
+  releaseScene();
   audio.setPhase("form");
   renderIntro();
 }
@@ -579,20 +576,6 @@ function showProgress(fraction) {
   bar.style.setProperty("--progress", `${percent}%`);
 }
 
-// Starts with the viewer's theme; if that cannot load, tries the others so the toy still opens.
-async function bootScene() {
-  const wanted = initialTheme();
-  document.documentElement.dataset.theme = wanted;
-  const order = [wanted, ...THEMES.map((theme) => theme.id).filter((id) => id !== wanted)];
-  for (const id of order) {
-    if (await applyTheme(id)) {
-      if (id !== wanted) showToast(`Chưa tải được mẫu ${themeById(wanted).label}, đang dùng mẫu ${themeById(id).label}.`);
-      return true;
-    }
-  }
-  return false;
-}
-
 // Probes for WebGL on a throwaway canvas and releases the context straight away.
 function webglAvailable() {
   const probe = document.createElement("canvas");
@@ -604,7 +587,7 @@ function webglAvailable() {
 async function boot() {
   try {
     if (!webglAvailable()) throw new Error("no-webgl");
-    if (!(await bootScene())) throw new Error("no-theme");
+    pickTheme(initialTheme());
     renderIntro();
   } catch (error) {
     showFatal();

@@ -1176,3 +1176,36 @@ input[type="text"]:focus {
     animation: none;
   }
 }
+
+/* Intro: a still image of the chosen theme stands in for the 3D scene, which is built on start. */
+#stage[data-step="intro"] #scene {
+  visibility: hidden;
+}
+#stage[data-step="intro"] #backdrop {
+  background-size: cover;
+  background-position: center;
+}
+[data-theme="lacquer"] #stage[data-step="intro"] #backdrop {
+  background-image: url("/themes/lacquer-portrait.jpg");
+}
+@media (orientation: landscape) {
+  [data-theme="lacquer"] #stage[data-step="intro"] #backdrop {
+    background-image: url("/themes/lacquer-landscape.jpg");
+  }
+}
+[data-theme="courtyard"] #stage[data-step="intro"] #backdrop {
+  background-image: url("/themes/courtyard-portrait.jpg");
+}
+@media (orientation: landscape) {
+  [data-theme="courtyard"] #stage[data-step="intro"] #backdrop {
+    background-image: url("/themes/courtyard-landscape.jpg");
+  }
+}
+[data-theme="gentle"] #stage[data-step="intro"] #backdrop {
+  background-image: url("/themes/gentle-portrait.jpg");
+}
+@media (orientation: landscape) {
+  [data-theme="gentle"] #stage[data-step="intro"] #backdrop {
+    background-image: url("/themes/gentle-landscape.jpg");
+  }
+}

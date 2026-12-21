@@ -15,7 +15,7 @@ Mở địa chỉ Vite in ra, thường là `http://localhost:5173`. Trên đi�
 
 Luồng:
 
-1. Màn đầu: toàn cảnh, tiêu đề `Đốt vía online` ở giữa màn hình, ba thẻ chọn mẫu cảnh (xem phần Mẫu cảnh) và nút `BẮT ĐẦU`.
+1. Màn đầu: ảnh tĩnh toàn cảnh của mẫu đang chọn (cảnh 3D chỉ dựng khi bấm `BẮT ĐẦU`, nên đổi mẫu ở đây rất nhẹ), tiêu đề `Đốt vía online` ở giữa màn hình, ba thẻ chọn mẫu cảnh (xem phần Mẫu cảnh) và nút `BẮT ĐẦU`.
 2. Bấm `BẮT ĐẦU`: máy quay lướt lại gần tờ `SỚ ĐỐT VÍA` để đọc rõ chữ. Ghi tên shop (không bắt buộc, mặc định `Khang Nguyên Store`), chọn `Hôm nay ế khách` hoặc `Khách ám vía`, hoặc tự kể chuyện hôm nay (tối đa 40 ký tự). Chọn một chuyện có sẵn thì xoá chữ tự kể, gõ chữ tự kể thì bỏ chọn chuyện có sẵn. Tờ sớ đổi theo ngay khi gõ.
 3. Bấm `Đốt vía`. Tờ sớ cháy ngay trước mặt, kèm câu `Vía lành thì ở, vía dữ thì đi`, rồi máy quay lùi dần về toàn cảnh.
 4. Màn kết: cảnh bừng sáng, tiền và vàng rơi, tên shop to nhất trên một dòng, bên dưới là lời chúc vui, nút `Lưu video`, `Lưu ảnh`, `Đốt lại lần nữa` (quay lại bước ghi tên) và `Đổi mẫu` (về màn đầu để chọn mẫu khác).
@@ -41,7 +41,7 @@ Giao diện (phông, màu, nút, ô nhập, kiểu chữ ở màn kết, ảnh v
 1. Tạo `src/themes/<mã>.js` xuất `async function createScene(canvas, { onProgress, onUserCamera })` (`onProgress(0..1)` báo tiến độ tải; `onUserCamera()` gọi khi người dùng kéo hoặc phóng to). Hàm trả về:
    `{ renderer, camera, resize(), setPaper(shopName, story), setPhase("start" | "burn" | "result"), setBurn(0..1), update(time, dt), render(), goToView("paper" | "wide", { region, instant, seconds, fill }), quality: { tier, fps }, getPhase(), getMood(), dispose() }`.
    Cảnh chỉ dùng `canvas` được đưa vào, và `dispose()` phải giải phóng mọi thứ trên GPU và bộ nhớ cảnh đó giữ.
-2. Thêm mã vào `src/theme-ids.js` và một mục (nhãn, ảnh xem trước vuông trong `public/themes/`, hàm tải, các phông canvas cần nạp) vào `src/themes.js`.
+2. Thêm mã vào `src/theme-ids.js` và một mục (nhãn, ảnh xem trước vuông và hai ảnh nền màn đầu `<mã>-portrait.jpg`, `<mã>-landscape.jpg` trong `public/themes/`, hàm tải, các phông canvas cần nạp) vào `src/themes.js`.
 3. Thêm khối `:root[data-theme="<mã>"]` vào `src/styles.css` và một hồ sơ âm thanh vào `src/audio.js`.
 
 ## Âm thanh
