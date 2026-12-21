@@ -96,9 +96,9 @@ export function ritualTargets(phase, progress) {
 // The three tiers of src/quality.js mapped onto this scene's degrade steps: the planar floor
 // reflection goes first, then the pixel ratio drops to 1.
 export const QUALITY_STEPS = {
-  high: { reflection: true, pixelRatio: 2 },
-  medium: { reflection: false, pixelRatio: 2 },
-  low: { reflection: false, pixelRatio: 1 },
+  high: { reflection: true, pixelRatio: 2, fireShadowEvery: 2 },
+  medium: { reflection: false, pixelRatio: 1.5, fireShadowEvery: 6 },
+  low: { reflection: false, pixelRatio: 1, fireShadowEvery: 0 },
 };
 
 // Particle counts and buffer sizes: phones and small windows get lighter ones.

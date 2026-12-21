@@ -221,6 +221,7 @@ async function build(renderer, canvas, onProgress, onUserCamera) {
     effects.setFill(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect, widePose(camera.aspect).position.z);
   }
 
+  let fireShadowDrawn = false;
   function applyTier(next) {
     step = QUALITY_STEPS[next.name];
     world.setReflection(step.reflection);
@@ -302,7 +303,15 @@ async function build(renderer, canvas, onProgress, onUserCamera) {
     const fl = fire * (flick + (Math.random() - 0.5) * 0.12);
     fireLight.intensity = fl * lerp(75, 42, g);
     fireLight.position.set(Math.sin(t * 9.1) * 0.08, 2.75 + Math.sin(t * 6.3) * 0.12, 0.2 + Math.cos(t * 7.7) * 0.08);
-    if (fire > 0.03) fireLight.shadow.needsUpdate = true;
+    // The fire's cube shadow redraws the whole scene six times, so it refreshes on a tier-dependent
+    // cadence; on the low tier it is drawn once when the fire catches and then left alone.
+    if (fire > 0.03) {
+      const every = step.fireShadowEvery;
+      if (every ? frames % every === 0 : !fireShadowDrawn) fireLight.shadow.needsUpdate = true;
+      fireShadowDrawn = true;
+    } else {
+      fireShadowDrawn = false;
+    }
     hemi.intensity = lerp(0.35, 0.6, g);
     hemi.color.copy(cNight).lerp(cGold, g);
     moonLight.intensity = lerp(1.7, 0.8, g);
