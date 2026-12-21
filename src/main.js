@@ -493,9 +493,9 @@ function renderResult() {
       <div class="spacer"></div>
       <div class="actions">
         <div class="share">
-          <button class="btn alt" type="button" id="save-video">Lưu video</button>
-          <button class="btn" type="button" id="save-image">Lưu ảnh</button>
-          ${canShareFiles() && !savesViaShare() ? '<button class="ghost" type="button" id="share-image">Chia sẻ</button>' : ""}
+          <button class="btn alt" type="button" id="save-video">Lưu Video</button>
+          <button class="btn" type="button" id="save-image">Lưu Ảnh</button>
+          ${canShareFiles() && !savesViaShare() ? '<button class="ghost" type="button" id="share-image">Chia Sẻ</button>' : ""}
         </div>
         <div class="links">
           <button class="again" type="button" id="burn-again">Đốt lại lần nữa</button>

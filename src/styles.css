@@ -1143,8 +1143,12 @@ input[type="text"]:focus {
   box-sizing: border-box;
 }
 
-.share .btn {
-  font-size: 17px;
+/* One typeface for the whole row, in title case rather than the theme's uppercase buttons. */
+.share .btn,
+.share .ghost {
+  font: 700 16px var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 /* Three buttons on Android (save video, save image, share): tighter so each label stays on one line. */
