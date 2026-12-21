@@ -881,6 +881,7 @@ input:focus-visible {
 
 /* ---------- form ---------- */
 .panel {
+  transition: transform 0.18s ease;
   position: relative;
   isolation: isolate;
   display: flex;
@@ -1105,14 +1106,18 @@ input[type="text"]:focus {
 }
 
 .share {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 10px;
 }
 
 .share .btn,
 .share .ghost {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
   min-height: 52px;
+  box-sizing: border-box;
 }
 
 .share .btn {

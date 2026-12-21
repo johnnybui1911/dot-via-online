@@ -81,6 +81,46 @@ soundButton.addEventListener("click", () => {
 });
 syncSoundButton();
 
+// ---------- on-screen keyboard ----------
+// A keyboard must not move the camera. While a text field has focus the stage is pinned to the
+// height it had before the keyboard opened, and the form slides up until the field sits just above
+// the keyboard; whatever is below the field goes under the keyboard.
+const KEYBOARD_GAP_PX = 12;
+let typing = null;
+let stableHeight = window.innerHeight;
+
+function liftForm() {
+  const panel = document.getElementById("burn-form");
+  if (!typing || !panel) return;
+  // Undo the browser's own pan towards the field, which would move the whole scene.
+  if (window.scrollY) window.scrollTo(0, 0);
+  const view = window.visualViewport;
+  const keyboardTop = view ? view.offsetTop + view.height : window.innerHeight;
+  if (stableHeight - keyboardTop < 80) {
+    panel.style.transform = "";
+    return;
+  }
+  const lifted = new DOMMatrixReadOnly(getComputedStyle(panel).transform).m42;
+  const restingBottom = typing.getBoundingClientRect().bottom - lifted;
+  panel.style.transform = `translateY(${Math.min(0, Math.round(keyboardTop - KEYBOARD_GAP_PX - restingBottom))}px)`;
+}
+
+function holdForKeyboard(input) {
+  typing = input;
+  stage.style.height = `${stableHeight}px`;
+  stage.style.bottom = "auto";
+  liftForm();
+}
+
+function releaseKeyboard() {
+  if (!typing) return;
+  typing = null;
+  const panel = document.getElementById("burn-form");
+  if (panel) panel.style.transform = "";
+  stage.style.height = "";
+  stage.style.bottom = "";
+}
+
 // ---------- camera ----------
 // Free vertical band between two elements (or screen edges), as fractions of the canvas height.
 function freeBand(above, below) {
@@ -358,14 +398,14 @@ function renderForm() {
           <input id="shop-name" name="shop" type="text" maxlength="${SHOP_MAX}" autocomplete="off" enterkeyhint="done" placeholder="${escapeHtml(DEFAULT_SHOP)}" />
         </div>
         <div role="group" aria-labelledby="situation-label">
-          <span class="field-label" id="situation-label">Chuyện hôm nay, không bắt buộc</span>
+          <span class="field-label" id="situation-label">Chuyện cần đốt vía hôm nay của shop</span>
           <div class="chips">${chips}</div>
         </div>
         <div>
           <label class="field-label" for="story">Hoặc tự kể chuyện hôm nay</label>
           <input id="story" name="story" type="text" maxlength="${STORY_MAX}" autocomplete="off" enterkeyhint="done" />
         </div>
-        <button class="btn" type="submit">Đốt vía</button>
+        <button class="btn" type="button" id="burn-go">Đốt vía</button>
         <p class="note">${DISCLAIMER}. Chỉ là trò vui, không hứa đổi vận.</p>
       </form>
     </section>
@@ -403,8 +443,19 @@ function renderForm() {
     preview();
   });
   shopInput.addEventListener("input", preview);
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
+  // Only the button starts the burn: Enter or the keyboard's Done key just closes the keyboard.
+  form.addEventListener("submit", (event) => event.preventDefault());
+  [shopInput, storyInput].forEach((input) => {
+    input.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      input.blur();
+    });
+    input.addEventListener("focus", () => holdForKeyboard(input));
+    input.addEventListener("blur", releaseKeyboard);
+  });
+  document.getElementById("burn-go").addEventListener("click", () => {
+    releaseKeyboard();
     state.shopName = cleanShopName(shopInput.value);
     state.story = cleanLine(storyInput.value, STORY_MAX);
     beginBurn();
@@ -608,6 +659,12 @@ async function boot() {
   }
 
   const onResize = () => {
+    // While the keyboard is up the stage keeps its size, so the scene and camera stay put.
+    if (typing) {
+      liftForm();
+      return;
+    }
+    stableHeight = window.innerHeight;
     if (!scene) return;
     scene.resize();
     fitShopName();
@@ -619,6 +676,7 @@ async function boot() {
   };
   window.addEventListener("resize", onResize);
   window.visualViewport?.addEventListener("resize", onResize);
+  window.visualViewport?.addEventListener("scroll", () => typing && liftForm());
   // A late font changes the width of the name.
   document.fonts?.addEventListener("loadingdone", fitShopName);
   document.fonts?.ready.then(fitShopName).catch(() => {});
