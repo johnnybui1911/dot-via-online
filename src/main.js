@@ -551,7 +551,7 @@ async function saveVideo() {
   const result = await shareOrDownload(blob, `dot-via-${Date.now()}.${ext}`);
   if (result === "shared") showToast("Đã mở chia sẻ video.");
   else if (result === "opened") showToast("Video đã mở. Giữ để lưu vào máy.");
-  else if (result === "downloaded") showToast("Đã lưu video.");
+  else if (result === "downloaded") showToast("Đã lưu video vào mục Tải về.");
 }
 
 async function saveImage() {
@@ -565,7 +565,7 @@ async function saveImage() {
   const result = await shareOrDownload(blob, `dot-via-${Date.now()}.png`);
   if (result === "shared") showToast("Đã mở chia sẻ ảnh.");
   else if (result === "opened") showToast("Ảnh đã mở. Giữ để lưu vào máy.");
-  else if (result === "downloaded") showToast("Đã lưu ảnh.");
+  else if (result === "downloaded") showToast("Đã lưu ảnh vào mục Tải về.");
 }
 
 function showProgress(fraction) {

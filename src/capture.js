@@ -356,7 +356,14 @@ export function createCapture({ sceneCanvas, recorderCanvas, getAudioStream = ()
 
 export async function shareOrDownload(blob, filename) {
   const file = new File([blob], filename, { type: blob.type || "application/octet-stream" });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+  const ua = navigator.userAgent;
+  const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  // In-app browsers (Facebook, Zalo, Instagram, TikTok...) usually drop file downloads silently.
+  const inApp = /FBAN|FBAV|FB_IAB|Instagram|Zalo|Line\/|TikTok|; wv\)/.test(ua);
+  // The share sheet is the way to save on iOS ("Save Image"), but Android's has no save action,
+  // so everywhere else the file is downloaded straight to the device.
+  const preferShare = isIOS || inApp;
+  if (preferShare && navigator.canShare && navigator.canShare({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: "Đốt vía online" });
       return "shared";
@@ -374,7 +381,6 @@ export async function shareOrDownload(blob, filename) {
   link.click();
   link.remove();
 
-  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   if (isIOS) {
     window.open(url, "_blank", "noopener");
     return "opened";
