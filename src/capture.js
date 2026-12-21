@@ -33,6 +33,7 @@ function readSkin() {
     display: read("--font-display"),
     body: read("--font-body"),
     displayWeight: read("--display-weight") || "700",
+    lineWeight: read("--line-weight") || "700",
     scrim: read("--scrim-rgb"),
     text: read("--text"),
     muted: read("--muted"),
@@ -49,13 +50,13 @@ function readSkin() {
 }
 
 // One thin outline under the fill and a soft glow around it: no offset, so letters never double.
-function drawOutlined(c, skin, text, x, y, { fill, size, em = 0.09, blur }) {
+function drawOutlined(c, skin, text, x, y, { fill, size, em = 0.05, blur }) {
   c.lineJoin = "round";
   c.miterLimit = 2;
   c.strokeStyle = skin.outline;
   c.lineWidth = size * em;
-  c.shadowColor = skin.glow;
-  c.shadowBlur = blur ?? size * 0.3;
+  c.shadowColor = skin.glowSoft;
+  c.shadowBlur = blur ?? size * 0.24;
   c.shadowOffsetX = 0;
   c.shadowOffsetY = 0;
   c.strokeText(text, x, y);
@@ -187,18 +188,18 @@ export function createCapture({ sceneCanvas, recorderCanvas, getAudioStream = ()
       y += (name.lines.length - 1) * nameLine + name.size * 0.62;
 
       const lineSize = Math.max(28, Math.round(name.size * 0.52));
-      c.font = `${skin.displayWeight} ${lineSize}px ${skin.display}`;
+      c.font = `${skin.lineWeight} ${lineSize}px ${skin.display}`;
       RESULT_LINES.forEach((line) => {
         y += lineSize * 0.62;
         const text = skin.lineUpper ? line.toLocaleUpperCase("vi-VN") : line;
-        drawOutlined(c, skin, text, width / 2, y, { fill: skin.line, size: lineSize, em: 0.16, blur: lineSize * 0.4 });
+        drawOutlined(c, skin, text, width / 2, y, { fill: skin.line, size: lineSize, em: 0.06, blur: lineSize * 0.3 });
         y += lineSize * 0.62;
       });
 
       const smallSize = Math.round(Math.min(32, Math.max(24, name.size * 0.3)));
       c.font = `700 ${smallSize}px ${skin.body}`;
       y += smallSize * 0.9;
-      drawOutlined(c, skin, RESULT_SMALL, width / 2, y, { fill: skin.small, size: smallSize, em: 0.16, blur: smallSize * 0.5 });
+      drawOutlined(c, skin, RESULT_SMALL, width / 2, y, { fill: skin.small, size: smallSize, em: 0.06, blur: smallSize * 0.3 });
     }
 
     c.shadowColor = "rgba(0, 0, 0, 0.85)";

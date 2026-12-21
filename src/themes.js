@@ -26,6 +26,7 @@ const ENTRIES = [
     // Faces the canvas text of this theme needs loaded before it is drawn.
     canvasFonts: [
       '900 64px "Playfair Display"',
+      '700 34px "Playfair Display"',
       '700 64px "Phudu"',
       '700 34px "Be Vietnam Pro"',
       '600 30px "Be Vietnam Pro"',
