@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createSanitizePass } from "../sanitize-pass.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
@@ -143,7 +144,7 @@ export async function createScene(canvas, { onProgress = () => {}, onUserCamera 
   const renderPass = new RenderPass(scene, camera);
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.3, 0.6, 1.0);
   const outputPass = new OutputPass();
-  [renderPass, bloom, outputPass].forEach((pass) => composer.addPass(pass));
+  [renderPass, createSanitizePass(), bloom, outputPass].forEach((pass) => composer.addPass(pass));
 
   const camRig = createGentleCamera(camera, canvas, { reduceMotion, onUserMove: onUserCamera });
 

@@ -15,7 +15,7 @@ const FLAME_FRAGMENT = `${noiseGLSL} varying vec2 vUv; uniform float time, inten
     float n2 = fbm(q*2.4 + vec2(n1*2.2, -time*.8));
     x += (n1-.5)*.7*h + (n2-.5)*.2*h + sin(time*1.9 + seed*3.)*.1*h;
     // teardrop: a round belly that tapers into a soft tip
-    float width = 1.3 * pow(h + .02, .36) * pow(max(1.-h, 0.), .9);
+    float width = 1.3 * pow(max(h, 0.) + .02, .36) * pow(max(1.-h, 0.), .9);
     float core = 1. - pow(abs(x)/max(width,.001), 1.6);
     float dens = clamp(core - h*(n2*.9+.1)*.3 - (1.-n1)*.1*h, 0., 1.);
     dens = pow(dens,.7);
@@ -159,7 +159,7 @@ export function createEffects(scene, rnd, { softDot, smokeTex, mistTex }, { px, 
     uniforms: { time: fireU.time, glow: { value: 0 }, px },
     vertexShader: `attribute float ph; uniform float time, px; varying float vA;
     void main(){ vec3 p = position; p.y += sin(time*.4+ph*6.)*.4; p.x += sin(time*.3+ph*11.)*.3;
-      vA = pow(.5+.5*sin(time*(1.5+ph*3.)+ph*40.), 6.);
+      vA = pow(max(.5+.5*sin(time*(1.5+ph*3.)+ph*40.), 0.), 6.);
       vec4 mv = modelViewMatrix * vec4(p,1.); gl_PointSize = px*(54.+ph*70.)/-mv.z; gl_Position = projectionMatrix*mv; }`,
     fragmentShader: `uniform float glow; varying float vA;
     void main(){ vec2 q = abs(gl_PointCoord-.5); float d = length(q);

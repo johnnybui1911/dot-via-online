@@ -195,7 +195,7 @@ export function createFire(scene, { origin, rnd }) {
             sin(ang) * rad + cos(time * 1.7 + sd.z * 13.) * .28 * life + cos(time * 5.1 + sd.w * 23.) * .05);
           vHeat = 1. - life;
           float flick = .55 + .45 * sin(time * (8. + sd.x * 15.) + sd.z * 40.);
-          vA = smoothstep(0., .06, life) * pow(1. - life, 1.5) * flick * intensity;
+          vA = smoothstep(0., .06, life) * pow(max(1. - life, 0.), 1.5) * flick * intensity;
           vec4 mv = modelViewMatrix * vec4(p, 1.);
           gl_PointSize = clamp(px * (14. + sd.x * 18.) / -mv.z, 1., 10.);
           gl_Position = projectionMatrix * mv;

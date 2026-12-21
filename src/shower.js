@@ -158,7 +158,7 @@ export function createFortune(scene, props, ground, focus, rnd) {
       uniforms: sparkUniforms,
       vertexShader: `attribute float ph; uniform float time, px; varying float vA;
         void main(){ vec3 p = position; p.y += sin(time*.4+ph*6.)*.4; p.x += sin(time*.3+ph*11.)*.3;
-          vA = pow(.5+.5*sin(time*(1.5+ph*3.)+ph*40.), 6.);
+          vA = pow(max(.5+.5*sin(time*(1.5+ph*3.)+ph*40.), 0.), 6.);
           vec4 mv = modelViewMatrix * vec4(p,1.); gl_PointSize = px*(26.+ph*40.)/-mv.z; gl_Position = projectionMatrix*mv; }`,
       fragmentShader: `uniform float glow; varying float vA;
         void main(){ vec2 q = abs(gl_PointCoord-.5); float d = length(q);

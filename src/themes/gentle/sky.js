@@ -15,7 +15,7 @@ export function buildEnvironment(renderer) {
         vertexShader: "varying vec3 p; void main(){ p = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }",
         fragmentShader: `varying vec3 p; void main(){
       vec3 top = vec3(.34,.34,.52), hor = vec3(.62,.5,.5), bot = vec3(.3,.25,.24);
-      vec3 c = p.y > 0. ? mix(hor, top, pow(p.y,.6)) : mix(hor, bot, pow(-p.y,.5));
+      vec3 c = p.y > 0. ? mix(hor, top, pow(max(p.y, 0.),.6)) : mix(hor, bot, pow(max(-p.y, 0.),.5));
       gl_FragColor = vec4(c,1.); }`,
       }),
     ),

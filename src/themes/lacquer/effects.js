@@ -11,7 +11,7 @@ const flameFrag = `${noiseGLSL} varying vec2 vUv; uniform float time, intensity,
     float n1 = fbm(q*1.3);
     float n2 = fbm(q*2.9 + vec2(n1*2.5, -time*.9));
     x += (n1-.5)*1.1*h + (n2-.5)*.5*h + sin(time*2.1 + seed*3.)*.1*h;
-    float width = (1. - pow(h,.8)) * (.85 - .15*h) * smoothstep(0.,.06,h);
+    float width = (1. - pow(max(h, 0.),.8)) * (.85 - .15*h) * smoothstep(0.,.06,h);
     float core = 1. - abs(x)/max(width,.001);
     float dens = clamp(core - h*1.15*(n2*.9+.1)*.55 - (1.-n1)*.18*h, 0., 1.);
     dens = pow(dens,.85);
@@ -313,7 +313,7 @@ export function createEffects({ scene, rnd, kit, shared, profile, camera, pixelR
     uniforms: { time: fireU.time, glow: { value: 0 }, px: { value: pixelRatio } },
     vertexShader: `attribute float ph; uniform float time, px; varying float vA;
       void main(){ vec3 p = position; p.y += sin(time*.4+ph*6.)*.4; p.x += sin(time*.3+ph*11.)*.3;
-        vA = pow(.5+.5*sin(time*(1.5+ph*3.)+ph*40.), 8.);
+        vA = pow(max(.5+.5*sin(time*(1.5+ph*3.)+ph*40.), 0.), 8.);
         vec4 mv = modelViewMatrix * vec4(p,1.); gl_PointSize = px*(50.+ph*70.)/-mv.z; gl_Position = projectionMatrix*mv; }`,
     fragmentShader: `uniform float glow; varying float vA;
       void main(){ vec2 q = abs(gl_PointCoord-.5); float d = length(q);

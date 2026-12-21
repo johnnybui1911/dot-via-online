@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createSanitizePass } from "../sanitize-pass.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
@@ -147,6 +148,7 @@ async function build(renderer, canvas, onProgress, onUserCamera) {
   const composerTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: profile.msaa });
   const composer = new EffectComposer(renderer, composerTarget);
   composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(createSanitizePass());
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.35, 0.55, 1.0);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());

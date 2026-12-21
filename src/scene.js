@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createSanitizePass } from "./sanitize-pass.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
@@ -242,6 +243,7 @@ export async function createNightScene(canvas, { onProgress, onUserCamera } = {}
   // ---------- post ----------
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(createSanitizePass());
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.4, 0.5, 1.3);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
