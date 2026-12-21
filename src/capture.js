@@ -354,22 +354,29 @@ export function createCapture({ sceneCanvas, recorderCanvas, getAudioStream = ()
   };
 }
 
-export async function shareOrDownload(blob, filename) {
+// The share sheet is the way to save on iOS ("Save Image"), and in-app browsers (Facebook, Zalo,
+// Instagram, TikTok...) usually drop file downloads silently. Android's share sheet has no save
+// action, so everywhere else the file is downloaded and sharing is a separate button.
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+export const savesViaShare = () => isIOS() || /FBAN|FBAV|FB_IAB|Instagram|Zalo|Line\/|TikTok|; wv\)/.test(navigator.userAgent);
+export const canShareFiles = () => typeof navigator.share === "function" && typeof navigator.canShare === "function";
+
+// Resolves to "shared", "cancelled", or "unavailable" when the device cannot share this file.
+export async function shareFile(blob, filename) {
   const file = new File([blob], filename, { type: blob.type || "application/octet-stream" });
-  const ua = navigator.userAgent;
-  const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  // In-app browsers (Facebook, Zalo, Instagram, TikTok...) usually drop file downloads silently.
-  const inApp = /FBAN|FBAV|FB_IAB|Instagram|Zalo|Line\/|TikTok|; wv\)/.test(ua);
-  // The share sheet is the way to save on iOS ("Save Image"), but Android's has no save action,
-  // so everywhere else the file is downloaded straight to the device.
-  const preferShare = isIOS || inApp;
-  if (preferShare && navigator.canShare && navigator.canShare({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: "Đốt vía online" });
-      return "shared";
-    } catch (error) {
-      if (error && error.name === "AbortError") return "cancelled";
-    }
+  if (!canShareFiles() || !navigator.canShare({ files: [file] })) return "unavailable";
+  try {
+    await navigator.share({ files: [file], title: "Đốt vía online" });
+    return "shared";
+  } catch (error) {
+    return error && error.name === "AbortError" ? "cancelled" : "unavailable";
+  }
+}
+
+export async function shareOrDownload(blob, filename) {
+  if (savesViaShare()) {
+    const result = await shareFile(blob, filename);
+    if (result !== "unavailable") return result;
   }
 
   const url = URL.createObjectURL(blob);
@@ -381,7 +388,7 @@ export async function shareOrDownload(blob, filename) {
   link.click();
   link.remove();
 
-  if (isIOS) {
+  if (isIOS()) {
     window.open(url, "_blank", "noopener");
     return "opened";
   }

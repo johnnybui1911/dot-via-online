@@ -1,5 +1,5 @@
 import { createAudio } from "./audio.js";
-import { createCapture, NAME_ONE_LINE_MAX, RESULT_LINES, RESULT_SMALL, shareOrDownload } from "./capture.js";
+import { createCapture, NAME_ONE_LINE_MAX, RESULT_LINES, RESULT_SMALL, canShareFiles, savesViaShare, shareFile, shareOrDownload } from "./capture.js";
 import { DEFAULT_THEME, resolveTheme, themeFromSearch } from "./theme-ids.js";
 import { THEMES, themeById } from "./themes.js";
 import { cleanLine, escapeHtml } from "./util.js";
@@ -444,6 +444,7 @@ function renderResult() {
         <div class="share">
           <button class="btn" type="button" id="save-video">Lưu video</button>
           <button class="ghost" type="button" id="save-image">Lưu ảnh</button>
+          ${canShareFiles() && !savesViaShare() ? '<button class="ghost" type="button" id="share-image">Chia sẻ</button>' : ""}
         </div>
         <div class="links">
           <button class="again" type="button" id="burn-again">Đốt lại lần nữa</button>
@@ -456,6 +457,7 @@ function renderResult() {
 
   document.getElementById("save-video").addEventListener("click", saveVideo);
   document.getElementById("save-image").addEventListener("click", saveImage);
+  document.getElementById("share-image")?.addEventListener("click", shareImage);
   document.getElementById("burn-again").addEventListener("click", enterForm);
   document.getElementById("change-theme").addEventListener("click", enterIntro);
   fitShopName();
@@ -554,10 +556,20 @@ async function saveVideo() {
   else if (result === "downloaded") showToast("Đã lưu video vào mục Tải về.");
 }
 
-async function saveImage() {
+async function resultImage() {
   scene.render();
   capture.frame();
-  const blob = await capture.saveImage(overlay("result"));
+  return capture.saveImage(overlay("result"));
+}
+
+async function shareImage() {
+  const blob = await resultImage();
+  const result = blob ? await shareFile(blob, `dot-via-${Date.now()}.png`) : "unavailable";
+  if (result === "unavailable") showToast("Máy này chưa chia sẻ được ảnh. Bạn hãy lưu ảnh.");
+}
+
+async function saveImage() {
+  const blob = await resultImage();
   if (!blob) {
     showToast("Chưa lưu được ảnh.");
     return;

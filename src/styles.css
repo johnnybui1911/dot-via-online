@@ -1119,6 +1119,13 @@ input[type="text"]:focus {
   font-size: 17px;
 }
 
+/* Three buttons on Android (save video, save image, share): tighter so each label stays on one line. */
+.share:has(#share-image) > * {
+  padding: 0 8px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
 .ghost {
   min-height: 52px;
   border-radius: var(--btn-radius);
