@@ -3,18 +3,25 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { loadAssets, requireMaterials, requireNode } from "./assets.js";
 import { createAtmosphere, NIGHT } from "./atmosphere.js";
 import { createCameraRig } from "./camera-rig.js";
-import { createFire } from "./fire.js";
+import { buildEnvironments } from "./environment.js";
+import { createFilmPass } from "./film-pass.js";
+import { createFire, fireFlicker } from "./fire.js";
+import { createFogUniforms, FOG_LIGHTS, hookFog, hookMaterial } from "./fog.js";
 import { createPaperMesh, setPaperTexture } from "./paper.js";
-import { createQuality, pickInitialTier } from "./quality.js";
+import { createQuality, pickInitialTier, TIERS, tiersFrom } from "./quality.js";
+import { createPlanarReflection, patchFloorShader } from "./reflection.js";
 import { createFortune } from "./shower.js";
 import { clamp01, createRandom, lerp, smooth } from "./util.js";
 
 const PAPER_HEIGHT_ABOVE_FIRE = 1.28;
-const PAPER_IN_FRONT_OF_FIRE = 0.35; // keeps the sheet ahead of the flame billboards, so it reads
+const PAPER_IN_FRONT_OF_FIRE = 0.35; // keeps the sheet in front of the flame volume, so it reads
+const FIRE_LIGHT_HEIGHT = 1.2; // above the ash bed, over the burner rim, so the bowl does not shade it
+const LOW_TIER_SCATTER = 0.5; // the low tier fogs in display space, where the same glow reads brighter
+const FIRE_SCATTER = 0.1;
+const LAMP_SCATTER = 0.03;
 const SHOWER_TOWARD_CAMERA = 0.35; // share of the target-to-camera distance the rain centre moves
 const MAX_LAMPS = 32;
 
@@ -32,10 +39,48 @@ function stoneLampPositions(courtyard) {
   return positions;
 }
 
+// World-space centres of every mesh that uses the named material (a glTF node per lantern).
+function materialCentres(root, name) {
+  const centres = [];
+  root.traverse((obj) => {
+    if (obj.isMesh && obj.material.name === name) centres.push(worldBox(obj).getCenter(new THREE.Vector3()));
+  });
+  return centres;
+}
+
 function average(points) {
   const sum = new THREE.Vector3();
   points.forEach((p) => sum.add(p));
   return points.length ? sum.divideScalar(points.length) : null;
+}
+
+// The light spilling through the gate arches: strongest near the ground and thinning upward, with
+// slow wisps, instead of one flat sheet of colour.
+const gateGlowTime = { value: 0 };
+function shapeGateGlow(shader) {
+  shader.uniforms.glowTime = gateGlowTime;
+  shader.vertexShader = shader.vertexShader
+    .replace("#include <common>", "#include <common>\nvarying vec3 vGlowPos;")
+    .replace("#include <project_vertex>", "#include <project_vertex>\nvGlowPos = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;");
+  shader.fragmentShader = shader.fragmentShader
+    .replace(
+      "#include <common>",
+      /* glsl */ `#include <common>
+      varying vec3 vGlowPos;
+      uniform float glowTime;
+      float gHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+      float gNoise( vec2 p ) {
+        vec2 i = floor( p ), f = fract( p );
+        f = f * f * ( 3. - 2. * f );
+        return mix( mix( gHash( i ), gHash( i + vec2( 1, 0 ) ), f.x ), mix( gHash( i + vec2( 0, 1 ) ), gHash( i + vec2( 1, 1 ) ), f.x ), f.y );
+      }`,
+    )
+    .replace(
+      "#include <emissivemap_fragment>",
+      /* glsl */ `#include <emissivemap_fragment>
+      float gMist = gNoise( vec2( vGlowPos.x * 1.7 + glowTime * .07, vGlowPos.y * 1.2 - glowTime * .05 ) ) * .6 + gNoise( vec2( vGlowPos.x * 4.1 - glowTime * .1, vGlowPos.y * 2.7 ) ) * .4;
+      totalEmissiveRadiance *= ( 1. - smoothstep( .2, 3.8, vGlowPos.y ) * .7 ) * ( .55 + .9 * gMist );`,
+    );
 }
 
 // Builds the temple courtyard from the Blender GLBs and drives its three moods:
@@ -45,20 +90,16 @@ export async function createNightScene(canvas, { onProgress, onUserCamera } = {}
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  // The courtyard and moon never move, so the moon shadow is rendered once per quality change.
-  renderer.shadowMap.autoUpdate = false;
 
   const { courtyard, burner, props } = await loadAssets(onProgress);
 
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const rnd = createRandom(7);
   const scene = new THREE.Scene();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  pmrem.dispose();
+  const fogUniforms = createFogUniforms();
 
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
-  const atmosphere = createAtmosphere(scene, rnd);
+  const atmosphere = createAtmosphere(scene, rnd, fogUniforms);
 
   // ---------- models ----------
   scene.add(courtyard, burner);
@@ -104,22 +145,29 @@ export async function createNightScene(canvas, { onProgress, onUserCamera } = {}
   };
 
   // ---------- lights ----------
+  // The moon is a cool rim light from behind the gate, the fire is the key light of the burn, and
+  // the lamps carry the result state; the hemisphere only keeps shadows from going dead black.
   const moonColor = new THREE.Color(NIGHT.moonLight);
   const warmColor = new THREE.Color("#ffd9a0");
-  const hemi = new THREE.HemisphereLight(NIGHT.moonLight, "#1a1410", 0.2);
+  const hemi = new THREE.HemisphereLight(NIGHT.moonLight, "#1a1410", 0.55);
   scene.add(hemi);
   const moonLight = new THREE.DirectionalLight(NIGHT.moonLight, 1.1);
   moonLight.position.copy(atmosphere.moonPosition).normalize().multiplyScalar(60);
   moonLight.castShadow = true;
   Object.assign(moonLight.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 140 });
   moonLight.shadow.bias = -0.0006;
+  // The courtyard and moon never move: the moon shadow is rendered once per quality change.
+  moonLight.shadow.autoUpdate = false;
   scene.add(moonLight);
-  const fireLight = new THREE.PointLight("#ff8a2e", 0, 40, 1.8);
-  fireLight.position.copy(fireOrigin).y += 0.5;
+  const fireColor = new THREE.Color("#ff8a2e");
+  const fireLight = new THREE.PointLight(fireColor, 0, 40, 2);
+  fireLight.position.copy(fireOrigin).y += FIRE_LIGHT_HEIGHT;
+  fireLight.shadow.camera.near = 0.15;
+  fireLight.shadow.camera.far = 40;
+  fireLight.shadow.bias = -0.002;
+  fireLight.shadow.radius = 4;
+  fireLight.shadow.intensity = 0.75;
   scene.add(fireLight);
-  const goldLight = new THREE.DirectionalLight("#ffd28a", 0);
-  goldLight.position.set(6, 18, 12);
-  scene.add(goldLight);
 
   const lamps = stoneLampPositions(courtyard);
   const gateBox = worldBox(gate);
@@ -138,6 +186,14 @@ export async function createNightScene(canvas, { onProgress, onUserCamera } = {}
       return light;
     });
 
+  // Image-based light for metals, captured from this very night sky and these lamps.
+  const environments = buildEnvironments(renderer, atmosphere, {
+    lamps,
+    redLamps: materialCentres(courtyard, "RedLampEmissive"),
+    gateGlow: glowCentre,
+    fire: fireOrigin,
+  });
+
   // ---------- paper, fire, fortune ----------
   const paper = createPaperMesh(requireNode(props, "Paper"));
   const paperBaseY = fireOrigin.y + PAPER_HEIGHT_ABOVE_FIRE;
@@ -152,15 +208,28 @@ export async function createNightScene(canvas, { onProgress, onUserCamera } = {}
     showerFocus,
     rnd,
   );
+  paper.castShadow = false;
+
+  // Fog, with its extra scattering and mist uniforms, reaches every material that is lit by it.
+  hookFog(scene, fogUniforms);
+  for (const m of gateGlowMaterials) hookMaterial(m, fogUniforms, shapeGateGlow, "gate-glow");
+  const reflection = createPlanarReflection(renderer, scene, [floor]);
+  const floorMaterials = [].concat(floor.material ?? []);
+  floor.traverse((obj) => obj.isMesh && floorMaterials.push(...[].concat(obj.material)));
+  for (const m of new Set(floorMaterials)) {
+    hookMaterial(m, fogUniforms, (shader) => patchFloorShader(shader, reflection.uniforms), "floor");
+  }
 
   // ---------- post ----------
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.45, 0.6, 0.9);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.4, 0.5, 1.3);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
+  const film = createFilmPass();
+  composer.addPass(film);
 
-  const rig = createCameraRig(camera, canvas, { reduceMotion, onUserMove: onUserCamera });
+  const rig = createCameraRig(camera, canvas, { reduceMotion, onUserMove: onUserCamera, paper, pivot: fireOrigin });
 
   function resize() {
     const width = canvas.clientWidth || 1;
@@ -173,6 +242,7 @@ export async function createNightScene(canvas, { onProgress, onUserCamera } = {}
         composer.setPixelRatio(pixelRatio);
         fire.setPixelRatio(pixelRatio);
         fortune.setPixelRatio(pixelRatio);
+        atmosphere.setPixelRatio(pixelRatio);
       }
     }
     renderer.setSize(width, height, false);
@@ -183,12 +253,17 @@ export async function createNightScene(canvas, { onProgress, onUserCamera } = {}
   }
 
   let tier = null;
+  let moonShadowScale = 1; // without shadow maps the moon would light the shaded floor too, so it is dimmed
   function applyTier(next) {
     tier = next;
     resize();
     const shadows = next.shadowSize > 0;
-    if (renderer.shadowMap.enabled !== shadows) {
-      renderer.shadowMap.enabled = shadows;
+    moonShadowScale = shadows ? 1 : 0.5;
+    const fireShadows = shadows && next.fireShadowSize > 0;
+    const changed = renderer.shadowMap.enabled !== shadows || fireLight.castShadow !== fireShadows;
+    renderer.shadowMap.enabled = shadows;
+    fireLight.castShadow = fireShadows;
+    if (changed) {
       scene.traverse((obj) => {
         if (obj.material) [].concat(obj.material).forEach((m) => (m.needsUpdate = true));
       });
@@ -198,11 +273,22 @@ export async function createNightScene(canvas, { onProgress, onUserCamera } = {}
       moonLight.shadow.map?.dispose();
       moonLight.shadow.map = null;
     }
-    renderer.shadowMap.needsUpdate = true;
+    if (fireShadows && fireLight.shadow.mapSize.x !== next.fireShadowSize) {
+      fireLight.shadow.mapSize.set(next.fireShadowSize, next.fireShadowSize);
+      fireLight.shadow.map?.dispose();
+      fireLight.shadow.map = null;
+    }
+    moonLight.shadow.needsUpdate = true;
+    film.enabled = next.film;
+    reflection.setScale(next.reflection);
+    fogUniforms.fogScatterGain.value = next.bloom ? 1 : LOW_TIER_SCATTER;
+    fire.setSteps(next.fireSteps);
     fire.setDensity(next.density);
     fortune.setDensity(next.density);
   }
-  const quality = createQuality(pickInitialTier(renderer), applyTier);
+  // Development builds accept ?tier=high|medium|low to inspect a tier directly.
+  const forcedTier = import.meta.env.DEV ? new URLSearchParams(window.location.search).get("tier") : null;
+  const quality = createQuality(forcedTier || pickInitialTier(renderer), applyTier);
 
   // ---------- ritual state ----------
   const state = { phase: "start", burn: 0, fire: 0, glow: 0 };
@@ -238,9 +324,9 @@ export async function createNightScene(canvas, { onProgress, onUserCamera } = {}
     state.glow += (glowTarget - state.glow) * Math.min(1, dt * (glowTarget ? 0.9 : 2));
     const g = smooth(state.glow);
     const f = state.fire;
-    const flick = 0.82 + 0.18 * Math.sin(t * 13) * Math.sin(t * 7.3) + 0.08 * Math.sin(t * 31);
+    const flicker = fireFlicker(t);
 
-    fire.update({ t, fire: f, glow: g, burning: state.phase === "burn", camera });
+    fire.update({ t, fire: f, burning: state.phase === "burn" });
 
     const toCamera = Math.atan2(camera.position.x - fireOrigin.x, camera.position.z - fireOrigin.z);
     paper.position.set(
@@ -253,26 +339,47 @@ export async function createNightScene(canvas, { onProgress, onUserCamera } = {}
     // Warm firelight on the sheet, kept under the bloom threshold so the writing stays legible.
     paper.material.uniforms.lit.value.setRGB(lerp(0.2, 1.0, f), lerp(0.24, 0.82, f), lerp(0.36, 0.6, f));
 
-    fireLight.intensity = f * flick * lerp(70, 55, g) + 0.5;
-    hemi.intensity = lerp(0.2, 1.15, g);
+    // The light wanders and breathes with the flame, so the shadows it casts visibly move.
+    fireLight.position.set(fireOrigin.x + flicker.dx * 2.5, fireOrigin.y + FIRE_LIGHT_HEIGHT + flicker.dy * 2, fireOrigin.z + flicker.dz * 2.5);
+    fireLight.intensity = f * flicker.intensity * lerp(95, 70, g) + 0.5;
+    hemi.intensity = lerp(0.8, 0.5, g);
     hemi.color.copy(moonColor).lerp(warmColor, g);
-    moonLight.intensity = lerp(1.1, 0.7, g);
-    goldLight.intensity = g * 2.8;
-    scene.environmentIntensity = lerp(0.06, 0.8, g);
+    moonLight.intensity = lerp(2.4, 1.2, g) * moonShadowScale;
+    // Two captures of the real surroundings: the moonlit night, and the yard once the lamps are lit.
+    // Each fades out through zero before the swap, so the swap itself is invisible.
+    const golden = g > 0.5;
+    scene.environment = golden ? environments.gold : environments.night;
+    scene.environmentIntensity = golden ? lerp(0, 1.5, (g - 0.5) * 2) : lerp(2.2, 0, g * 2);
     // Without bloom the lamps cannot spill light, so the result state gets extra exposure instead.
-    renderer.toneMappingExposure = lerp(0.85, tier.bloom ? 1.12 : 1.3, g);
-    bloom.strength = lerp(0.45, 0.6, g);
+    renderer.toneMappingExposure = lerp(1.1, tier.bloom ? 1.0 : 1.2, g);
+    bloom.strength = lerp(0.4, 0.5, g);
 
     lampMaterials.forEach((m) => (m.emissiveIntensity = lerp(0.02, 3.2, g)));
     redLampMaterials.forEach((m) => (m.emissiveIntensity = lerp(0.05, 3.4, g)));
     signMaterials.forEach((m) => (m.emissiveIntensity = g * 0.9));
-    gateGlowMaterials.forEach((m) => (m.opacity = g * 0.8));
+    gateGlowMaterials.forEach((m) => (m.opacity = g * 0.5));
     gateGlow.visible = g > 0.002;
     lampLights.forEach((light, i) => {
       light.intensity = g * light.userData.peak * (0.92 + 0.08 * Math.sin(t * 5 + i));
     });
 
     atmosphere.update(t, g);
+    gateGlowTime.value = t;
+    // Fog scatters the fire and the lamps into visible halos; slot 0 is the fire, the rest are lamps.
+    const fireGlow = f * flicker.intensity;
+    fogUniforms.fogLightPos.value[0].set(fireLight.position.x, fireLight.position.y, fireLight.position.z, 0.9);
+    fogUniforms.fogLightColor.value[0].copy(fireColor).multiplyScalar(fireGlow * FIRE_SCATTER);
+    for (let i = 0; i < FOG_LIGHTS - 1; i++) {
+      const light = lampLights[i];
+      const pos = fogUniforms.fogLightPos.value[i + 1];
+      const color = fogUniforms.fogLightColor.value[i + 1];
+      if (!light) {
+        color.setRGB(0, 0, 0);
+        continue;
+      }
+      pos.set(light.position.x, light.position.y, light.position.z, 1.2);
+      color.set("#ffa040").multiplyScalar(g * LAMP_SCATTER);
+    }
     showerFocus.set(
       lerp(rig.controls.target.x, camera.position.x, SHOWER_TOWARD_CAMERA),
       0,
@@ -284,17 +391,39 @@ export async function createNightScene(canvas, { onProgress, onUserCamera } = {}
   }
 
   function render() {
+    reflection.render(camera);
     if (tier.bloom) composer.render();
     else renderer.render(scene, camera);
   }
 
-  // Compile every shader now (shower and sparkles included) so the burn does not stutter. Bloom
-  // tiers render into the composer's target, which needs its own program variants (no tone
-  // mapping, linear output), so both paths are compiled.
-  await renderer.compileAsync(scene, camera);
-  renderer.setRenderTarget(composer.readBuffer);
-  await renderer.compileAsync(scene, camera);
-  renderer.setRenderTarget(null);
+  // Compile every shader variant the quality stepper can reach before the first frame, so a tier
+  // change never stalls mid-scene. Bloom tiers render into the composer's float target (no tone
+  // mapping), the low tier straight to the screen, and shadows change the lit programs.
+  const startTier = tier;
+  for (const name of tiersFrom(startTier.name)) {
+    applyTier(TIERS[name]);
+    renderer.setRenderTarget(composer.readBuffer);
+    await renderer.compileAsync(scene, camera);
+    renderer.setRenderTarget(null);
+    await renderer.compileAsync(scene, camera);
+  }
+  applyTier(startTier);
+
+  if (import.meta.env.DEV) {
+    // Development-only hook for look-dev screenshots from fixed viewpoints.
+    window.__dotViaDebug = {
+      scene,
+      camera,
+      renderer,
+      setView(position, target) {
+        rig.controls.dispatchEvent({ type: "start" });
+        rig.controls.dispatchEvent({ type: "end" });
+        rig.controls.target.fromArray(target);
+        camera.position.fromArray(position);
+        rig.controls.update();
+      },
+    };
+  }
 
   return {
     renderer,

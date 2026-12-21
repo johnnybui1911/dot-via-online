@@ -1,10 +1,24 @@
 // Three render tiers. `density` scales embers, smoke, sparkles and the fortune shower.
+// `fireShadowSize` > 0 gives the fire light a per-frame cube shadow; `reflection` is the planar
+// floor mirror's resolution as a fraction of the screen (0 = off, the floor keeps its wet speculars);
+// `fireSteps` is the flame ray-march step count; `film` adds the vignette pass.
 export const TIERS = {
-  high: { name: "high", pixelRatio: 2, shadowSize: 2048, bloom: true, density: 1 },
-  medium: { name: "medium", pixelRatio: 1.5, shadowSize: 1024, bloom: true, density: 0.6 },
-  low: { name: "low", pixelRatio: 1, shadowSize: 0, bloom: false, density: 0.35 },
+  high: { name: "high", pixelRatio: 2, shadowSize: 2048, fireShadowSize: 512, reflection: 0.5, fireSteps: 28, bloom: true, film: true, density: 1 },
+  medium: { name: "medium", pixelRatio: 1.5, shadowSize: 1024, fireShadowSize: 0, reflection: 0, fireSteps: 16, bloom: true, film: true, density: 0.6 },
+  low: { name: "low", pixelRatio: 1, shadowSize: 0, fireShadowSize: 0, reflection: 0, fireSteps: 10, bloom: false, film: false, density: 0.35 },
 };
 const ORDER = ["high", "medium", "low"];
+
+function startIndex(name) {
+  const index = ORDER.indexOf(name);
+  return index < 0 ? ORDER.indexOf("medium") : index;
+}
+
+// The tiers a session starting at `name` can pass through, in stepping order, so the scene can
+// compile every shader variant it may need before the first frame.
+export function tiersFrom(name) {
+  return ORDER.slice(startIndex(name));
+}
 
 const WARMUP_SECONDS = 1.5; // ignore shader compilation and first texture uploads
 const WINDOW_SECONDS = 2;
@@ -41,8 +55,7 @@ export function pickInitialTier(renderer) {
 // Watches real frame times and steps the tier down when the average frame rate stays under
 // the threshold for two consecutive two-second windows. It never steps up, so it cannot oscillate.
 export function createQuality(initialName, apply) {
-  let index = ORDER.indexOf(initialName);
-  if (index < 0) index = ORDER.indexOf("medium");
+  let index = startIndex(initialName);
   let last = 0;
   let wait = WARMUP_SECONDS;
   let windowFrames = 0;

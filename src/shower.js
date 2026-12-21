@@ -36,6 +36,15 @@ class Shower {
     this.delay = new Float32Array(max);
     this.state = new Int8Array(max);
     this.sc = new Float32Array(max);
+    if (options.tint) {
+      // Old coins and ingots differ: some brassy, some redder, some dulled by handling.
+      const c = new THREE.Color();
+      for (let i = 0; i < max; i++) {
+        const k = options.rnd();
+        c.setRGB(1, 0.93 + 0.1 * k, 0.82 + 0.22 * options.rnd()).multiplyScalar(0.78 + 0.3 * options.rnd());
+        this.mesh.setColorAt(i, c);
+      }
+    }
     scene.add(this.mesh);
   }
 
@@ -125,8 +134,8 @@ class Shower {
 // so the shower fills the frame from any viewpoint.
 export function createFortune(scene, props, ground, focus, rnd) {
   const showers = [
-    new Shower(scene, props.coin, 620, { radius: 7, spin: 12, terminal: 7 }, ground, focus),
-    new Shower(scene, props.ingot, 110, { radius: 6, spin: 5, terminal: 8 }, ground, focus),
+    new Shower(scene, props.coin, 620, { radius: 7, spin: 12, terminal: 7, tint: true, rnd }, ground, focus),
+    new Shower(scene, props.ingot, 110, { radius: 6, spin: 5, terminal: 8, tint: true, rnd }, ground, focus),
     new Shower(scene, props.envelope, 240, { radius: 7, spin: 6, terminal: 1.9, sway: 1.4 }, ground, focus),
   ];
 
@@ -150,11 +159,14 @@ export function createFortune(scene, props, ground, focus, rnd) {
       vertexShader: `attribute float ph; uniform float time, px; varying float vA;
         void main(){ vec3 p = position; p.y += sin(time*.4+ph*6.)*.4; p.x += sin(time*.3+ph*11.)*.3;
           vA = pow(.5+.5*sin(time*(1.5+ph*3.)+ph*40.), 6.);
-          vec4 mv = modelViewMatrix * vec4(p,1.); gl_PointSize = px*(60.+ph*90.)/-mv.z; gl_Position = projectionMatrix*mv; }`,
+          vec4 mv = modelViewMatrix * vec4(p,1.); gl_PointSize = px*(26.+ph*40.)/-mv.z; gl_Position = projectionMatrix*mv; }`,
       fragmentShader: `uniform float glow; varying float vA;
         void main(){ vec2 q = abs(gl_PointCoord-.5); float d = length(q);
           float a = (smoothstep(.18,0.,d)*.7 + smoothstep(.035,0.,min(q.x,q.y))*smoothstep(.5,.05,d)) * vA * glow;
-          gl_FragColor = vec4(vec3(1.,.8,.38)*a*1.3, a); }`,
+          gl_FragColor = vec4(vec3(1.,.84,.5)*a*1.6, a);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
     });
     const points = new THREE.Points(g, material);
     points.frustumCulled = false;

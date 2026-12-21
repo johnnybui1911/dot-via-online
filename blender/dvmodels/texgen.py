@@ -222,22 +222,30 @@ def roof_tiles(size=512, seed=31):
     return alb, nrm, rough
 
 
-def stone(size=512, seed=41):
-    """Blue-grey granite with speckles, blotches and lichen; 1 texture per 1.2 m."""
+def stone(size=1024, seed=41):
+    """Blue-grey granite: grit, pits, hairline cracks and lichen; 1 texture per 1.2 m."""
     r = rng(seed)
     n = size
-    fine = fbm(n, n, 64, 64, r, 3)
+    fine = fbm(n, n, 64, 64, r, 4)
+    grit = fbm(n, n, 256, 256, r, 2)
     mid = fbm(n, n, 8, 8, r, 5)
-    speck = (r.random((n, n)) > 0.93).astype(np.float32)
-    speck = blur(speck, 1)
-    alb = color((0.34, 0.35, 0.36), (n, n)) * (0.75 + 0.35 * mid[..., None]) * (0.9 + 0.2 * fine[..., None])
+    speck = blur((r.random((n, n)) > 0.93).astype(np.float32), 1)
+    # Pits: small dark hollows where the surface has weathered away.
+    pits = smoothstep(0.6, 0.7, fbm(n, n, 48, 48, r, 3))
+    # Hairline cracks: the thin ridge where a low-frequency noise crosses its midline.
+    crack_field = 1.0 - np.abs(2.0 * fbm(n, n, 6, 6, r, 4) - 1.0)
+    cracks = smoothstep(0.965, 0.995, crack_field)
+    alb = color((0.34, 0.35, 0.36), (n, n)) * (0.72 + 0.4 * mid[..., None]) * (0.86 + 0.28 * fine[..., None])
+    alb = alb * (0.9 + 0.2 * grit[..., None])
     alb = mix(alb, np.array([0.12, 0.12, 0.13], np.float32), np.clip(speck * 2.0, 0, 1) * 0.5)
+    alb = mix(alb, np.array([0.07, 0.07, 0.08], np.float32), pits * 0.65)
+    alb = mix(alb, np.array([0.05, 0.05, 0.055], np.float32), cracks * 0.8)
     lichen = smoothstep(0.66, 0.78, fbm(n, n, 12, 12, r, 4))
     alb = mix(alb, np.array([0.40, 0.42, 0.33], np.float32), lichen * 0.45)
     alb = mix(alb, np.array([0.1, 0.13, 0.07], np.float32), smoothstep(0.7, 0.85, mid) * 0.35)
-    height = fine * 0.6 + mid * 0.5
-    nrm = normal_from_height(height, 3.0)
-    rough = 0.78 + 0.15 * fine
+    height = fine * 0.5 + mid * 0.5 + grit * 0.3 - pits * 0.35 - cracks * 0.5
+    nrm = normal_from_height(height, 5.0)
+    rough = 0.72 + 0.15 * fine + 0.12 * pits
     return alb, nrm, rough
 
 

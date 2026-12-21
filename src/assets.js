@@ -10,6 +10,9 @@ export async function loadAssets(onProgress = () => {}) {
   const base = import.meta.env.BASE_URL;
   // DRACOLoader serves its own bundled decoder, which Vite emits next to the app code.
   const draco = new DRACOLoader();
+  // The dev server pre-bundles three into node_modules/.vite, which breaks the loader's
+  // import.meta.url-relative default, so development points at the package files directly.
+  if (import.meta.env.DEV) draco.setDecoderPath(`${base}node_modules/three/examples/jsm/libs/draco/`);
   const loader = new GLTFLoader().setDRACOLoader(draco);
   const fractions = FILES.map(() => 0);
   const report = () => onProgress(fractions.reduce((sum, f) => sum + f, 0) / FILES.length);

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
-import { createQuality, TIERS } from "./quality.js";
+import { createQuality, TIERS, tiersFrom } from "./quality.js";
 
 beforeEach(() => {
   globalThis.document = { hidden: false };
@@ -83,9 +83,23 @@ test("tiers scale every cost down from high to low", () => {
     assert.ok(order[i].pixelRatio <= order[i - 1].pixelRatio);
     assert.ok(order[i].shadowSize <= order[i - 1].shadowSize);
     assert.ok(order[i].density < order[i - 1].density);
+    assert.ok(order[i].fireShadowSize <= order[i - 1].fireShadowSize);
+    assert.ok(order[i].reflection <= order[i - 1].reflection);
+    assert.ok(order[i].fireSteps < order[i - 1].fireSteps);
   }
   assert.equal(TIERS.low.bloom, false);
   assert.equal(TIERS.low.shadowSize, 0);
+  assert.equal(TIERS.low.film, false);
+  // Only the high tier pays for the moving fire shadow and the mirrored floor render.
+  assert.equal(TIERS.medium.fireShadowSize, 0);
+  assert.equal(TIERS.medium.reflection, 0);
+});
+
+test("lists every tier the stepper can reach in the order it steps", () => {
+  assert.deepEqual(tiersFrom("high"), ["high", "medium", "low"]);
+  assert.deepEqual(tiersFrom("medium"), ["medium", "low"]);
+  assert.deepEqual(tiersFrom("low"), ["low"]);
+  assert.deepEqual(tiersFrom("ultra"), ["medium", "low"]);
 });
 
 test("a device stuck at a few frames per second still steps down", () => {

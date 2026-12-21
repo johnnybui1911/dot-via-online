@@ -7,32 +7,51 @@ const PAPER_W = 768;
 const PAPER_H = 1196;
 const RED = "#a3201a";
 
-function fitFont(ctx, text, maxWidth, start, min, family, weight) {
-  let size = start;
-  while (size > min) {
-    ctx.font = `${weight} ${size}px ${family}`;
-    if (ctx.measureText(text).width <= maxWidth) return size;
-    size -= 2;
-  }
-  ctx.font = `${weight} ${min}px ${family}`;
-  return min;
-}
+const DEFAULT_SHOP = "Khang Nguyên Store";
 
-function wrapLines(ctx, text, maxWidth) {
-  const words = text.split(/\s+/).filter(Boolean);
-  if (!words.length) return [""];
+// Splits text into lines no wider than maxWidth at the context's current font. A word that is
+// wider than a whole line on its own is broken between characters.
+function wrapWords(ctx, text, maxWidth) {
+  const fits = (value) => ctx.measureText(value).width <= maxWidth;
   const lines = [];
-  let current = words[0];
-  for (let i = 1; i < words.length; i += 1) {
-    const next = `${current} ${words[i]}`;
-    if (ctx.measureText(next).width <= maxWidth) current = next;
-    else {
-      lines.push(current);
-      current = words[i];
+  let current = "";
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const next = current ? `${current} ${word}` : word;
+    if (fits(next)) {
+      current = next;
+      continue;
+    }
+    if (current) lines.push(current);
+    current = "";
+    for (const char of Array.from(word)) {
+      if (current && !fits(current + char)) {
+        lines.push(current);
+        current = "";
+      }
+      current += char;
     }
   }
-  lines.push(current);
-  return lines.slice(0, 2);
+  if (current) lines.push(current);
+  return lines;
+}
+
+// Largest font size (stepping down by 2 px) at which the text wraps into at most maxLines lines.
+// At the minimum size any overflow is cut and marked with an ellipsis. Leaves ctx.font set.
+export function fitLines(ctx, text, { maxWidth, maxLines, start, min, family, weight }) {
+  let size = start;
+  let lines = [];
+  for (; size >= min; size -= 2) {
+    ctx.font = `${weight} ${size}px ${family}`;
+    lines = wrapWords(ctx, text, maxWidth);
+    if (lines.length <= maxLines) return { size, lines };
+  }
+  size = min;
+  ctx.font = `${weight} ${size}px ${family}`;
+  lines = wrapWords(ctx, text, maxWidth).slice(0, maxLines);
+  let last = lines[maxLines - 1];
+  while (last && ctx.measureText(`${last}…`).width > maxWidth) last = Array.from(last).slice(0, -1).join("");
+  lines[maxLines - 1] = `${(last || "").trimEnd()}…`;
+  return { size, lines };
 }
 
 function rule(ctx, y, inset) {
@@ -82,25 +101,25 @@ export function drawPaperCanvas(shopName, situation) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.font = '700 64px "Lora", serif';
-  ctx.fillText("TỜ GIẢI VÍA", PAPER_W / 2, 150);
+  ctx.fillText("SỚ ĐỐT VÍA", PAPER_W / 2, 150);
   rule(ctx, 210, 180);
 
-  const name = shopName || "Tiệm Nhà Mây";
   const maxWidth = PAPER_W - 150;
-  let nameSize = fitFont(ctx, name, maxWidth, 78, 40, '"Be Vietnam Pro", sans-serif', 800);
-  let lines = [name];
-  if (ctx.measureText(name).width > maxWidth) {
-    nameSize = Math.min(nameSize, 58);
-    ctx.font = `800 ${nameSize}px "Be Vietnam Pro", sans-serif`;
-    lines = wrapLines(ctx, name, maxWidth);
-  }
+  const name = fitLines(ctx, shopName || DEFAULT_SHOP, {
+    maxWidth,
+    maxLines: 2,
+    start: 78,
+    min: 40,
+    family: '"Be Vietnam Pro", sans-serif',
+    weight: 800,
+  });
   ctx.fillStyle = "#7d160f";
-  const nameTop = lines.length > 1 ? 340 : 390;
-  lines.forEach((line, index) => {
-    ctx.fillText(line, PAPER_W / 2, nameTop + index * (nameSize + 12));
+  const nameTop = name.lines.length > 1 ? 340 : 390;
+  name.lines.forEach((line, index) => {
+    ctx.fillText(line, PAPER_W / 2, nameTop + index * (name.size + 12));
   });
 
-  const ruleY = lines.length > 1 ? 500 : 490;
+  const ruleY = name.lines.length > 1 ? 500 : 490;
   rule(ctx, ruleY, 170);
 
   ctx.fillStyle = "#9a2218";
@@ -110,8 +129,17 @@ export function drawPaperCanvas(shopName, situation) {
 
   if (situation) {
     ctx.fillStyle = "#7a3a1a";
-    fitFont(ctx, situation, maxWidth, 40, 28, '"Be Vietnam Pro", sans-serif', 600);
-    ctx.fillText(situation, PAPER_W / 2, ruleY + 290);
+    const day = fitLines(ctx, situation, {
+      maxWidth,
+      maxLines: 2,
+      start: 50,
+      min: 30,
+      family: '"Be Vietnam Pro", sans-serif',
+      weight: 600,
+    });
+    const lineHeight = day.size + 10;
+    const dayTop = ruleY + 290 - ((day.lines.length - 1) * lineHeight) / 2;
+    day.lines.forEach((line, index) => ctx.fillText(line, PAPER_W / 2, dayTop + index * lineHeight));
   }
 
   const sealY = 930;

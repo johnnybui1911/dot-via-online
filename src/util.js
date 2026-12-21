@@ -7,6 +7,26 @@ export const smooth = (x) => {
   return t * t * (3 - 2 * t);
 };
 
+// Escapes text for HTML text and double-quoted attribute contexts.
+export function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+// Collapses whitespace, trims and caps the text at maxChars characters (code points, so an
+// emoji or a precomposed Vietnamese letter is never cut in half).
+export function cleanLine(value, maxChars) {
+  const collapsed = String(value ?? "")
+    .normalize("NFC")
+    .replace(/\s+/g, " ")
+    .trim();
+  return Array.from(collapsed).slice(0, maxChars).join("").trim();
+}
+
 // Deterministic generator so the sky, mist and particle layout look the same on every visit.
 export function createRandom(seed = 7) {
   let s = seed;
@@ -24,20 +44,6 @@ export function canvasTexture(width, height, draw) {
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
-}
-
-let softDot = null;
-// Shared radial falloff used by every sprite (moon halo, smoke, mist, light shaft, fire bed).
-export function softDotTexture() {
-  softDot ??= canvasTexture(128, 128, (ctx) => {
-    const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-    g.addColorStop(0, "rgba(255,255,255,1)");
-    g.addColorStop(0.35, "rgba(255,255,255,.45)");
-    g.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 128, 128);
-  });
-  return softDot;
 }
 
 export const noiseGLSL = /* glsl */ `

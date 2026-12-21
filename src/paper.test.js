@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
-import { uprightPaperGeometry } from "./paper.js";
+import { fitLines, uprightPaperGeometry } from "./paper.js";
 
 const W = 0.95;
 const H = 1.48;
@@ -37,6 +37,51 @@ for (const [name, author] of Object.entries(cases)) {
     assertUpright(uprightPaperGeometry(author(new THREE.PlaneGeometry(W, H, 3, 5))));
   });
 }
+
+// Every character is half the font size wide, which is enough to exercise the fitting rules.
+function fakeContext() {
+  return {
+    font: "",
+    measureText(text) {
+      const size = Number(/(\d+)px/.exec(this.font)[1]);
+      return { width: Array.from(text).length * size * 0.5 };
+    },
+  };
+}
+
+const FIT = { maxWidth: 200, maxLines: 2, start: 40, min: 20, family: "x", weight: 600 };
+
+test("fitLines keeps short text on one line at the starting size", () => {
+  assert.deepEqual(fitLines(fakeContext(), "Ế quá", FIT), { size: 40, lines: ["Ế quá"] });
+});
+
+test("fitLines prefers wrapping at the starting size to shrinking", () => {
+  assert.deepEqual(fitLines(fakeContext(), "Hôm nay ế khách", FIT), { size: 40, lines: ["Hôm nay ế", "khách"] });
+});
+
+test("fitLines wraps at spaces before shrinking below what two lines allow", () => {
+  const text = "Khách hỏi giá rồi im lặng cả ngày";
+  const result = fitLines(fakeContext(), text, FIT);
+  assert.equal(result.lines.length, 2);
+  assert.equal(result.lines.join(" "), text);
+  const ctx = fakeContext();
+  ctx.font = `600 ${result.size}px x`;
+  result.lines.forEach((line) => assert.ok(ctx.measureText(line).width <= FIT.maxWidth));
+});
+
+test("fitLines breaks a single word that is wider than a line", () => {
+  const result = fitLines(fakeContext(), "x".repeat(30), FIT);
+  assert.equal(result.lines.join(""), "x".repeat(30));
+  assert.ok(result.lines.length <= 2);
+});
+
+test("fitLines cuts overflow at the minimum size with an ellipsis", () => {
+  const result = fitLines(fakeContext(), "x".repeat(100), FIT);
+  assert.equal(result.size, FIT.min);
+  assert.equal(result.lines.length, 2);
+  assert.ok(result.lines[1].endsWith("…"));
+  assert.ok(Array.from(result.lines[1]).length * FIT.min * 0.5 <= FIT.maxWidth);
+});
 
 test("rejects a plane without UVs", () => {
   const geometry = new THREE.PlaneGeometry(W, H);

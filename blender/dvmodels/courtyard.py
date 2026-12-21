@@ -67,7 +67,7 @@ class Palette:
         return self._mat(name, self.plaster, 0.8)
 
     def stone_mat(self, name):
-        return self._mat(name, self.stone, 0.7)
+        return self._mat(name, self.stone, 1.0)
 
     def roof_mat(self, name):
         return self._mat(name, self.roof, 1.0)
@@ -542,12 +542,19 @@ def lantern_meshes(stone, glass):
 # ---------------------------------------------------------------- pedestal
 
 
+def unwrapped(piece):
+    """Drop a piece's own UVs so the builder box-maps it. A lathe's polar UVs smear a stone texture
+    radially across flat caps, which reads as wood grain."""
+    verts, faces, _ = piece
+    return verts, faces, None
+
+
 def build_pedestal(pal):
     mat = pal.stone_mat("PedestalStone")
     prof = [(0.0, 0.0), (1.62, 0.0), (1.62, 0.05), (1.55, 0.09), (1.52, 0.21), (1.44, 0.25), (1.27, 0.25),
             (1.27, 0.29), (1.2, 0.32), (1.17, 0.44), (1.22, 0.46), (1.24, 0.5), (0.0, 0.5)]
     mb = MeshBuilder()
-    mb.add(mk.lathe(prof, 8, phase=math.pi / 8), mat, uv_box=STONE_UV)
+    mb.add(unwrapped(mk.lathe(prof, 8, phase=math.pi / 8)), mat, uv_box=STONE_UV)
     # carved recessed panels on the lower tier faces
     for k in range(8):
         a = math.pi / 8 + k * mk.TAU / 8 + mk.TAU / 16

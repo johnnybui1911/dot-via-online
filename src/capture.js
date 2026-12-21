@@ -1,17 +1,44 @@
 const DISCLAIMER = "Trò vui giải trí dành cho shop online";
 
-function pickMimeType() {
+const VIDEO_TYPES = ["video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+// Containers with an explicit audio codec first; the bare types still carry the browser's default.
+const AUDIO_VIDEO_TYPES = [
+  "video/mp4;codecs=avc1,mp4a.40.2",
+  "video/mp4;codecs=avc1,opus",
+  "video/webm;codecs=vp9,opus",
+  "video/webm;codecs=vp8,opus",
+  "video/mp4",
+  "video/webm",
+];
+
+function pickMimeType(withAudio = false) {
   if (typeof MediaRecorder === "undefined") return "";
-  const types = [
-    "video/mp4",
-    "video/webm;codecs=vp9",
-    "video/webm;codecs=vp8",
-    "video/webm",
-  ];
+  const types = withAudio ? AUDIO_VIDEO_TYPES : VIDEO_TYPES;
   return types.find((type) => MediaRecorder.isTypeSupported(type)) || "";
 }
 
-function drawWrapped(ctx, text, x, y, maxWidth, lineHeight) {
+// Blessing text sits straight on the golden scene: a cream fill, a dark lacquer-red outline and
+// a dark halo keep it legible over both the brightest gold and the night shadows.
+const OUTLINE = "#4a1205";
+const HALO = "rgba(30, 6, 0, 0.85)";
+
+function drawOutlined(c, text, x, y, { fill, strokeWidth, blur = 16 }) {
+  c.lineJoin = "round";
+  c.miterLimit = 2;
+  c.strokeStyle = OUTLINE;
+  c.lineWidth = strokeWidth;
+  c.shadowColor = HALO;
+  c.shadowBlur = blur;
+  c.shadowOffsetY = 2;
+  c.strokeText(text, x, y);
+  c.shadowColor = "transparent";
+  c.shadowBlur = 0;
+  c.shadowOffsetY = 0;
+  c.fillStyle = fill;
+  c.fillText(text, x, y);
+}
+
+function drawWrapped(ctx, text, x, y, maxWidth, lineHeight, draw = (line, lx, ly) => ctx.fillText(line, lx, ly)) {
   const words = text.split(" ");
   const lines = [];
   let current = "";
@@ -24,26 +51,29 @@ function drawWrapped(ctx, text, x, y, maxWidth, lineHeight) {
     }
   });
   if (current) lines.push(current);
-  lines.forEach((line, index) => ctx.fillText(line, x, y + index * lineHeight));
+  lines.forEach((line, index) => draw(line, x, y + index * lineHeight));
   return lines.length;
 }
 
-export function createCapture({ sceneCanvas, recorderCanvas }) {
+// getAudioStream: returns the live MediaStream of the app's sound mix, or null.
+export function createCapture({ sceneCanvas, recorderCanvas, getAudioStream = () => null }) {
   const ctx = recorderCanvas.getContext("2d");
   let recorder = null;
   let chunks = [];
   let blob = null;
   let recording = false;
   let mimeType = "";
-  let overlay = { phase: "start", shopName: "Tiệm Nhà Mây", situation: "" };
+  let withAudio = false;
+  let overlay = { phase: "start", shopName: "Khang Nguyên Store", situation: "" };
   let stopWaiters = [];
 
-  // Same night palette as the page: parchment text, gold accents, dark scrims, 4px corners.
+  // Same palette as the page.
   const NIGHT = "#05070f";
   const PARCHMENT = "#fbf1dc";
   const MUTED = "#d8cdb6";
   const GOLD = "#e8c88a";
-  const AMBER = "#f3c56b";
+  const CREAM = "#fff6e0";
+  const PALE_GOLD = "#ffe3a3";
   const PAINT_INTERVAL_MS = 1000 / 30 - 4; // the stream captures at 30 fps
 
   // Scrims and blurred text only change with the overlay, so they are drawn once into a layer
@@ -55,11 +85,14 @@ export function createCapture({ sceneCanvas, recorderCanvas }) {
 
   function drawLayer(c, width, height) {
     c.clearRect(0, 0, width, height);
-    const top = c.createLinearGradient(0, 0, 0, height * 0.32);
-    top.addColorStop(0, "rgba(5, 7, 15, 0.82)");
-    top.addColorStop(1, "rgba(5, 7, 15, 0)");
-    c.fillStyle = top;
-    c.fillRect(0, 0, width, height * 0.32);
+    // The blessing is set straight on the gold, so only the burn gets the top night scrim.
+    if (overlay.phase !== "result") {
+      const top = c.createLinearGradient(0, 0, 0, height * 0.32);
+      top.addColorStop(0, "rgba(5, 7, 15, 0.82)");
+      top.addColorStop(1, "rgba(5, 7, 15, 0)");
+      c.fillStyle = top;
+      c.fillRect(0, 0, width, height * 0.32);
+    }
     const bottom = c.createLinearGradient(0, height - 140, 0, height);
     bottom.addColorStop(0, "rgba(5, 7, 15, 0)");
     bottom.addColorStop(1, "rgba(5, 7, 15, 0.8)");
@@ -83,34 +116,29 @@ export function createCapture({ sceneCanvas, recorderCanvas }) {
       c.shadowBlur = 24;
       c.fillText("Vía lành thì ở,", width / 2, 222);
       c.fillText("vía dữ thì đi", width / 2, 294);
+      if (overlay.situation) {
+        c.shadowColor = "rgba(0, 0, 0, 0.9)";
+        c.shadowBlur = 12;
+        c.fillStyle = MUTED;
+        c.font = '600 28px "Be Vietnam Pro", sans-serif';
+        drawWrapped(c, overlay.situation, width / 2, 362, width - 140, 36);
+      }
     }
 
     if (overlay.phase === "result") {
-      c.shadowBlur = 0;
-      c.fillStyle = "rgba(7, 9, 18, 0.78)";
-      c.strokeStyle = "rgba(232, 200, 138, 0.35)";
-      c.lineWidth = 2;
-      c.beginPath();
-      c.roundRect(48, 96, width - 96, 320, 8);
-      c.fill();
-      c.stroke();
-      c.fillStyle = GOLD;
-      c.font = '600 24px "Be Vietnam Pro", sans-serif';
+      c.font = '700 26px "Be Vietnam Pro", sans-serif';
       c.letterSpacing = "6px";
-      c.fillText(overlay.shopName.toLocaleUpperCase("vi-VN"), width / 2, 146);
+      drawOutlined(c, overlay.shopName.toLocaleUpperCase("vi-VN"), width / 2, 140, { fill: PALE_GOLD, strokeWidth: 6, blur: 12 });
       c.letterSpacing = "0px";
-      c.fillStyle = AMBER;
-      c.font = '600 84px "Lora", serif';
-      c.shadowColor = "rgba(233, 162, 59, 0.45)";
-      c.shadowBlur = 24;
-      c.fillText("Lộc tới!", width / 2, 232);
-      c.shadowBlur = 0;
-      c.fillStyle = PARCHMENT;
+      c.font = '700 112px "Lora", serif';
+      drawOutlined(c, "Lộc tới!", width / 2, 240, { fill: CREAM, strokeWidth: 12, blur: 28 });
+      c.font = '700 34px "Be Vietnam Pro", sans-serif';
+      const wish = (line, x, y) => drawOutlined(c, line, x, y, { fill: CREAM, strokeWidth: 7, blur: 14 });
+      const lines = drawWrapped(c, `Chúc ${overlay.shopName}`, width / 2, 338, width - 140, 44, wish);
       c.font = '600 30px "Be Vietnam Pro", sans-serif';
-      const lines = drawWrapped(c, `Chúc ${overlay.shopName}`, width / 2, 312, width - 140, 38);
-      c.fillStyle = MUTED;
-      c.font = '500 26px "Be Vietnam Pro", sans-serif';
-      c.fillText("buôn may bán đắt, tiền vào như nước", width / 2, 312 + lines * 38 + 12);
+      drawWrapped(c, "buôn may bán đắt, tiền vào như nước", width / 2, 338 + lines * 44 + 8, width - 140, 40, (line, x, y) =>
+        drawOutlined(c, line, x, y, { fill: PALE_GOLD, strokeWidth: 6, blur: 12 }),
+      );
     }
 
     c.shadowColor = "rgba(0, 0, 0, 0.85)";
@@ -135,7 +163,7 @@ export function createCapture({ sceneCanvas, recorderCanvas }) {
   function paint() {
     const width = recorderCanvas.width;
     const height = recorderCanvas.height;
-    const key = `${width}x${height}|${overlay.phase}|${overlay.shopName}`;
+    const key = `${width}x${height}|${overlay.phase}|${overlay.shopName}|${overlay.situation}`;
     if (key !== layerKey) {
       layer.width = width;
       layer.height = height;
@@ -159,19 +187,52 @@ export function createCapture({ sceneCanvas, recorderCanvas }) {
     paint();
   }
 
+  // Tries a recorder with the sound mix first and falls back to a silent recording when the
+  // browser cannot encode audio. The audio track is cloned so stopping a recording never ends
+  // the live mix.
+  function createRecorder(videoTracks) {
+    const audioTrack = getAudioStream()?.getAudioTracks().find((track) => track.readyState === "live");
+    const attempts = [];
+    const audioType = audioTrack ? pickMimeType(true) : "";
+    if (audioType) attempts.push({ type: audioType, audio: true });
+    const videoType = pickMimeType(false);
+    if (videoType) attempts.push({ type: videoType, audio: false });
+    let lastError = null;
+    for (const attempt of attempts) {
+      const clone = attempt.audio ? audioTrack.clone() : null;
+      try {
+        const stream = new MediaStream(clone ? [...videoTracks, clone] : videoTracks);
+        const options = { mimeType: attempt.type, videoBitsPerSecond: 4_000_000 };
+        if (clone) options.audioBitsPerSecond = 128_000;
+        const next = new MediaRecorder(stream, options);
+        // Timeslice keeps Safari MP4 recordings from freezing on longer clips.
+        next.start(1000);
+        return { recorder: next, type: attempt.type, audio: Boolean(clone) };
+      } catch (error) {
+        clone?.stop();
+        lastError = error;
+        console.warn(`Recording as ${attempt.type} failed`, error);
+      }
+    }
+    throw lastError || new Error("unsupported");
+  }
+
   function start(nextOverlay) {
     blob = null;
     chunks = [];
     setOverlay(nextOverlay);
-    mimeType = pickMimeType();
-    if (!mimeType || typeof recorderCanvas.captureStream !== "function") {
+    if (!pickMimeType(false) || typeof recorderCanvas.captureStream !== "function") {
       recording = false;
       return { ok: false, reason: "unsupported" };
     }
+    let videoTracks = [];
     try {
       paint();
-      const stream = recorderCanvas.captureStream(30);
-      recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 4_000_000 });
+      videoTracks = recorderCanvas.captureStream(30).getVideoTracks();
+      const created = createRecorder(videoTracks);
+      recorder = created.recorder;
+      mimeType = created.type;
+      withAudio = created.audio;
       recorder.ondataavailable = (event) => {
         if (event.data && event.data.size) chunks.push(event.data);
       };
@@ -180,11 +241,15 @@ export function createCapture({ sceneCanvas, recorderCanvas }) {
         blob = new Blob(chunks, { type: mimeType.split(";")[0] });
         stopWaiters.splice(0).forEach((resolve) => resolve(blob));
       };
-      // Timeslice keeps Safari MP4 recordings from freezing on longer clips.
-      recorder.start(1000);
+      recorder.onerror = (event) => {
+        console.error("Recording failed", event.error || event);
+        stop();
+      };
       recording = true;
-      return { ok: true, mimeType };
+      return { ok: true, mimeType, audio: withAudio };
     } catch (error) {
+      videoTracks.forEach((track) => track.stop());
+      recorder = null;
       recording = false;
       return { ok: false, reason: error.message || "failed" };
     }
@@ -220,8 +285,9 @@ export function createCapture({ sceneCanvas, recorderCanvas }) {
     saveImage,
     setOverlay,
     isRecording: () => recording,
+    getRecordingInfo: () => ({ mimeType, audio: withAudio, tracks: recorder ? recorder.stream.getTracks().map((track) => track.kind) : [] }),
     getBlob: () => blob,
-    canRecord: () => Boolean(pickMimeType()) && typeof HTMLCanvasElement !== "undefined" && "captureStream" in HTMLCanvasElement.prototype,
+    canRecord: () => Boolean(pickMimeType(false)) && typeof HTMLCanvasElement !== "undefined" && "captureStream" in HTMLCanvasElement.prototype,
   };
 }
 
